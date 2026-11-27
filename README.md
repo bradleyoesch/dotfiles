@@ -139,6 +139,7 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 * `.claude` — set up and track Claude Code config
 * `.agents` — set up and track agents config
 * agent-zero — set up agent-zero
+* macOS settings: add screenshot location and Finder settings to `bin/setup`
 
 ## Contents
 
