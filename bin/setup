@@ -61,7 +61,8 @@ fi
 
 brew_repo="/opt/homebrew/.git"
 if [ -d "$brew_repo" ]; then
-    last_update=$(stat -f %m "$brew_repo/FETCH_HEAD" 2>/dev/null || echo 0)
+    # /usr/bin/stat: GNU stat (coreutils gnubin on PATH) reads -f as --file-system
+    last_update=$(/usr/bin/stat -f %m "$brew_repo/FETCH_HEAD" 2>/dev/null || echo 0)
     current_time=$(date +%s)
     time_diff=$((current_time - last_update))
 
