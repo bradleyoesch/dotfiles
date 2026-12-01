@@ -158,6 +158,7 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 * `.agents` — set up and track agents config
 * agent-zero — set up agent-zero
 * Spokenly — shortcuts and settings don't sync, so set them up by hand on each machine
+* Work — add a section for moving work machines: check env vars, local gitignored files, repos with unpushed branches, vli CLI, AI agent installs and key setup, gitconfig, etc
 
 ## Contents
 
