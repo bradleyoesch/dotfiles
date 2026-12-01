@@ -184,7 +184,8 @@ hand:
 * Env vars
 * Local gitignored files
 * Repos with unpushed branches
-* AI agent installs and key setup
+* Migrate agents from `~/Library/LaunchAgents`
+* AI agent installs, key setup, plugins
 * `.agents` — set up and track agents config
 * `agent-zero` — set up agent-zero
 * `vli` - set up cli
