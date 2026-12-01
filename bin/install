@@ -11,8 +11,8 @@ BASEDIR="$(cd "$(dirname "$0")/.." && pwd)"
 source "${BASEDIR}/bin/lib.sh"
 
 cd "${BASEDIR}"
-git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
-git submodule update --init --recursive "${DOTBOT_DIR}"
+git submodule sync --quiet --recursive
+git submodule update --init --recursive
 
 # Ensure ~/.config/dotfiles directory exists for symlinks
 mkdir -p ~/.config/dotfiles
