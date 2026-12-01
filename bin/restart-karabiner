@@ -6,7 +6,7 @@
 
 source "${0:A:h}/lib.sh"  # :A resolves symlinks
 
-for service in Karabiner-Console-User-Server Karabiner-Core-Service-rev2; do
+for service in Karabiner-Console-User-Server-v3 Karabiner-Core-Service-v3; do
   launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.$service" || {
     error "Couldn't restart $service. Quit and reopen Karabiner-Elements to restart Karabiner"
     exit 1
