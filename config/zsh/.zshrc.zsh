@@ -3,6 +3,9 @@
 # the prompt lives separately in .zshrc.prompt.
 
 # completion
+# brew shellenv prepends to fpath and exports FPATH, and runs in every login
+# shell, so nested shells (tmux panes) pile up copies. Keep only the first.
+typeset -U fpath
 autoload -Uz compinit && compinit
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'   # case-insensitive
 zstyle ':completion:*' menu select
