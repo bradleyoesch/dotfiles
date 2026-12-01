@@ -1,4 +1,4 @@
-export PATH="/usr/local/bin:/usr/local/sbin:~/bin:/opt/homebrew/bin:$PATH"
+export PATH="/usr/local/bin:/usr/local/sbin:~/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
 
 # zsh setup (completion, options, plugins) and prompt
 source ~/.config/dotfiles/.zshrc.zsh
