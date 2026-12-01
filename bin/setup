@@ -136,6 +136,12 @@ else
     info "tmux plugin manager already installed, skipping"
 fi
 
+# Plugins come from the @plugin lines in ~/.tmux.conf, which bin/install linked
+# above. tpm skips ones that are already installed.
+info "Installing tmux plugins..."
+~/.tmux/plugins/tpm/bin/install_plugins
+reload_tmux
+
 echo ""
 
 if [ ! -d ~/.vim/pack/tpope/start/sensible ]; then

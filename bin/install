@@ -8,6 +8,7 @@ DOTBOT_DIR="dotbot"
 
 DOTBOT_BIN="bin/dotbot"
 BASEDIR="$(cd "$(dirname "$0")/.." && pwd)"
+source "${BASEDIR}/bin/lib.sh"
 
 cd "${BASEDIR}"
 git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
@@ -21,5 +22,7 @@ mkdir -p ~/.config/dotfiles
   -p dotbot-ed/ed.py \
   -c "${CONFIG}" "${@}"
 
-# restart-karabiner says what to do if it fails, and that shouldn't fail install
+# Reload apps that don't notice config changes made through the symlinks above.
+# Neither failure fails install, both say what to do.
 "${BASEDIR}/bin/restart-karabiner" || true
+reload_tmux

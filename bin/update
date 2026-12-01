@@ -36,8 +36,12 @@ if command -v codex &>/dev/null; then
   curl -fsSL https://chatgpt.com/codex/install.sh | sh
 fi
 
-info "Updating tmux plugin manager..."
-[[ -d ~/.tmux/plugins/tpm ]] && git -C ~/.tmux/plugins/tpm pull --ff-only
+info "Updating tmux plugin manager and plugins..."
+if [[ -d ~/.tmux/plugins/tpm ]]; then
+  git -C ~/.tmux/plugins/tpm pull --ff-only
+  ~/.tmux/plugins/tpm/bin/update_plugins all
+  reload_tmux
+fi
 
 info "Updating vim-sensible..."
 [[ -d ~/.vim/pack/tpope/start/sensible ]] && git -C ~/.vim/pack/tpope/start/sensible pull --ff-only

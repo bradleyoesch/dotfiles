@@ -67,7 +67,10 @@ check "~/.zshrc sources dotfiles" "grep -q 'source ~/.config/dotfiles/.zshrc' \"
 check "~/.gitconfig includes dotfiles" "grep -q 'path = ~/.config/dotfiles/.gitconfig' \"\$HOME/.gitconfig\""
 check "nvm installed" "test -s \"\$HOME/.nvm/nvm.sh\""
 check "node active" "command -v node"
-check "tmux tpm installed" "test -d \"\$HOME/.tmux/plugins/tpm\""
+# tmux plugins (tpm included) from the @plugin lines in .tmux.conf
+while IFS= read -r plugin; do
+  check "tmux plugin ${plugin##*/}" "test -d \"\$HOME/.tmux/plugins/${plugin##*/}\""
+done < <(sed -nE "s/^set -g @plugin '([^']+)'.*/\1/p" "$DOTFILES_DIR/config/tmux/.tmux.conf")
 check "vim-sensible installed" "test -d \"\$HOME/.vim/pack/tpope/start/sensible\""
 check "codex installed" "command -v codex"
 check "subl symlink exists" "test -L /usr/local/bin/subl"

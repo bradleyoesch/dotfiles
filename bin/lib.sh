@@ -12,3 +12,14 @@ fi
 info()    { printf "${CYAN}>>>>> %s <<<<<${RESET}\n" "$1"; }        # step starting
 success() { printf "${GREEN}>>>>> %s <<<<<${RESET}\n" "$1"; }       # step done
 error()   { printf "${RED}>>>>> %s <<<<<${RESET}\n" "$1" >&2; }      # error, to stderr
+
+# A running tmux server keeps its old config and plugins until ~/.tmux.conf is
+# re-sourced. Does nothing when no server is running.
+reload_tmux() {
+  tmux has-session 2>/dev/null || return 0
+  if tmux source-file ~/.tmux.conf; then
+    success "Reloaded tmux config"
+  else
+    error "Couldn't reload tmux config. Run: tmux source-file ~/.tmux.conf"
+  fi
+}
