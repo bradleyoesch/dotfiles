@@ -7,6 +7,7 @@
 # Symlink all configs to ~/.config/dotfiles/ (flat structure)
 - link:
     ~/.config/dotfiles/.gitconfig: config/git/.gitconfig
+    ~/.config/dotfiles/.gitconfig-personal: config/git/.gitconfig-personal
     ~/.config/dotfiles/.zprofile: config/zsh/.zprofile
     ~/.config/dotfiles/.zshrc.aliases: config/zsh/.zshrc.aliases
     ~/.config/dotfiles/.zshrc.constants: config/zsh/.zshrc.constants

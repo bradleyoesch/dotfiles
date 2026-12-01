@@ -2,10 +2,14 @@
 # top level configs #
 #####################
 
-# Can't have this because it messes with my work setup
-# [user]
-#     name = Bradley Oesch
-#     email = bradley.oesch@gmail.com
+# Personal identity, only for personal repos. Work repos get theirs from
+# Indeed's includeIf block in ~/.gitconfig (~/indeed, Indeed GitLab remotes).
+# The conditions don't overlap, so include order doesn't matter. Repos that
+# match neither have no identity, and git refuses to commit in them.
+[includeIf "gitdir:~/bradleyoesch/"]
+    path = ~/.config/dotfiles/.gitconfig-personal
+[includeIf "hasconfig:remote.*.url:git@github.com:bradleyoesch/**"]
+    path = ~/.config/dotfiles/.gitconfig-personal
 
 [github]
     user = bradleyoesch
