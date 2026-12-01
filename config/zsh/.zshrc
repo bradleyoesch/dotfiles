@@ -1,4 +1,5 @@
-export PATH="/usr/local/bin:/usr/local/sbin:~/bin:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+# brew shellenv in .zprofile adds Homebrew, and /etc/paths adds /usr/local/bin
+export PATH="$HOME/.local/bin:$PATH"
 
 # zsh setup (completion, options, plugins) and prompt
 source ~/.config/dotfiles/.zshrc.zsh
