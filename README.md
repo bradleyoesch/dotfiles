@@ -2,6 +2,11 @@
 
 These them there them dotfiles.
 
+1. [Run setup](#setup)
+2. [Restart](#restart)
+3. [Set up applications](#applications)
+4. [Set up work stuff](#work)
+
 ## Setup
 
 Fresh machine, one command. Installs Xcode Command Line Tools, Homebrew, and
@@ -11,19 +16,16 @@ git, clones this repo, then runs setup:
 curl -fsSL https://raw.githubusercontent.com/bradleyoesch/dotfiles/main/bin/bootstrap | bash
 ```
 
-Or clone it yourself and run setup:
+Or clone it yourself and run bootstrap, e.g. to read it first. Keep the clone
+at `~/bradleyoesch/dotfiles`, since bootstrap expects it there:
 
 ```bash
 git clone https://github.com/bradleyoesch/dotfiles.git ~/bradleyoesch/dotfiles
 cd ~/bradleyoesch/dotfiles
-./bin/setup
+./bin/bootstrap
 ```
 
-Then reload the shell:
-
-```bash
-exec zsh
-```
+After the first run, use `bin/setup` to re-apply everything.
 
 ### Scripts
 
@@ -33,22 +35,36 @@ exec zsh
 * `bin/update` — update brew, node, npm globals, editor plugins
 * `bin/doctor` — read-only health check
 
-## macOS settings
+### macOS settings
 
 `bin/setup` applies Dock, Finder, screenshot, trackpad, keyboard shortcut, and
 app shortcut settings from [`config/macos/defaults.sh`](config/macos/defaults.sh).
-Log out and back in afterward so scroll direction and tap to click take effect.
 To see which settings differ without changing anything:
 
 ```bash
 ./config/macos/defaults.sh --check
 ```
 
+## Restart
+
+Log out and back in, or restart, so the new shell config, scroll direction, and
+tap to click take effect.
+
 ## Applications
+
+`bin/setup` installs apps and loads the settings it can. The rest needs manual
+steps, like logging in, importing settings, or setting hotkeys.
+
+Open the Applications folder and launch every newly installed app once. The
+first launch lets each app finish installing and ask for macOS permissions
+like Accessibility, Screen Recording, Microphone, and Notifications. Grant them
+as each app asks.
 
 ```bash
 open /Applications
 ```
+
+Then follow each app's section below.
 
 ### Codex
 
@@ -92,13 +108,6 @@ rm -rf "$(brew --caskroom)/google-chrome"
 
 Set up google account
 
-#### Shortcuts
-
-`cmd + t` opens new tabs to the right of the current tab, and plain New Tab
-moves to `cmd + opt + t`. This is a macOS app shortcut, so Chrome sync doesn't
-carry it. `bin/setup` sets it through
-[`config/macos/defaults.sh`](config/macos/defaults.sh). Restart Chrome after.
-
 #### Extensions
 
 - Hover Zoom+ - import settings from [`config/chrome/hoverzoom.json`](config/chrome/hoverzoom.json)
@@ -129,6 +138,20 @@ Set global hotkey:
 Import settings from [`config/rectangle/config.json`](config/rectangle/config.json)
 - `cmd + space > Rectangle > Gear icon > Import (at bottom)`
 
+### Spokenly
+
+Settings don't sync, so set them by hand:
+
+- Recording Display: Notch
+- Shortcuts
+  - Recording Shortcut: Double Tap Right Option
+- Text Handling
+  - Smart paragraphs: on
+- General
+  - Launch at login: on
+  - Show in Dock: off
+  - Show in Status Bar: on
+
 ### Spotify
 
 Log in with Facebook, double check settings
@@ -152,13 +175,18 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 
 * `./config/vlc/sync.sh export`
 
-## TODO
+## Work
 
-* `.claude` — set up and track Claude Code config
+This repo doesn't track work config. Carry these over from the old machine by
+hand:
+
+* Env vars
+* Local gitignored files
+* Repos with unpushed branches
+* AI agent installs and key setup
 * `.agents` — set up and track agents config
-* agent-zero — set up agent-zero
-* Spokenly — shortcuts and settings don't sync, so set them up by hand on each machine
-* Work — add a section for moving work machines: check env vars, local gitignored files, repos with unpushed branches, vli CLI, AI agent installs and key setup, gitconfig, etc
+* `agent-zero` — set up agent-zero
+* `vli` - set up cli
 
 ## Contents
 
