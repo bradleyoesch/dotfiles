@@ -110,12 +110,14 @@ success Done!
 echo ""
 
 iterm2_prefs="$(pwd)/config/iterm2"
+iterm2_prefs_changed=false
 if [ "$(defaults read com.googlecode.iterm2 PrefsCustomFolder 2>/dev/null)" = "$iterm2_prefs" ]; then
     info "iTerm2 prefs folder already set, skipping"
 else
     info "Pointing iTerm2 at custom prefs folder..."
     defaults write com.googlecode.iterm2 PrefsCustomFolder "$iterm2_prefs"
     defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
+    iterm2_prefs_changed=true
     success "Done!"
 fi
 
@@ -152,3 +154,11 @@ if [ ! -d ~/.vim/pack/tpope/start/sensible ]; then
 else
     info "vim-sensible already installed, skipping"
 fi
+
+echo ""
+
+info "Next steps"
+echo "* Open new shells to load the latest zsh config. Open ones keep the old config"
+$iterm2_prefs_changed && echo "* Restart iTerm2 to load its settings from config/iterm2"
+pgrep -xq VLC && echo "* Restart VLC to load the imported settings"
+echo "* New machine? Continue with the README: Restart, Applications, Work"
