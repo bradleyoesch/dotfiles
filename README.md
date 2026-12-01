@@ -140,6 +140,7 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 * `.agents` — set up and track agents config
 * agent-zero — set up agent-zero
 * macOS settings: add screenshot location and Finder settings to `bin/setup`
+* Spokenly — shortcuts and settings don't sync, so set them up by hand on each machine
 
 ## Contents
 
