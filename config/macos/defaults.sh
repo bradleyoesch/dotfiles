@@ -78,6 +78,12 @@ for i in 1 2 3 4; do
       "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>$((17 + i))</integer><integer>262144</integer></array><key>type</key><string>standard</string></dict></dict>"
 done
 
+# Night Shift: always on, via a custom 4:00 AM to 3:59 AM schedule. Warmth isn't
+# managed since it gets adjusted by hand. See night-shift.swift for why it's Swift.
+night_shift="${0:A:h}/night-shift.swift"
+[[ "$(swift "$night_shift" 2>/dev/null)" == "2 04:00 03:59" ]] ||
+  apply nightshift schedule swift "$night_shift" 4:00 3:59
+
 # Chrome: cmd + t opens new tabs to the right, plain New Tab moves to cmd + opt + t
 for name shortcut in "New Tab to the Right" "@t" "New Tab" "@~t"; do
   [[ "$(nested com.google.Chrome "NSUserKeyEquivalents.$name" raw)" == "$shortcut" ]] && continue

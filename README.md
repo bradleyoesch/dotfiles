@@ -37,8 +37,9 @@ After the first run, use `bin/setup` to re-apply everything.
 
 ### macOS settings
 
-`bin/setup` applies Dock, Finder, screenshot, trackpad, keyboard shortcut, and
-app shortcut settings from [`config/macos/defaults.sh`](config/macos/defaults.sh).
+`bin/setup` applies Dock, Finder, screenshot, trackpad, keyboard shortcut, app
+shortcut, and Night Shift schedule settings from
+[`config/macos/defaults.sh`](config/macos/defaults.sh).
 To see which settings differ without changing anything:
 
 ```bash
