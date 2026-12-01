@@ -33,6 +33,17 @@ exec zsh
 * `bin/update` — update brew, node, npm globals, editor plugins
 * `bin/doctor` — read-only health check
 
+## macOS settings
+
+`bin/setup` applies Dock, Finder, screenshot, trackpad, keyboard shortcut, and
+app shortcut settings from [`config/macos/defaults.sh`](config/macos/defaults.sh).
+Log out and back in afterward so scroll direction and tap to click take effect.
+To see which settings differ without changing anything:
+
+```bash
+./config/macos/defaults.sh --check
+```
+
 ## Applications
 
 ```bash
@@ -80,6 +91,13 @@ rm -rf "$(brew --caskroom)/google-chrome"
 ```
 
 Set up google account
+
+#### Shortcuts
+
+`cmd + t` opens new tabs to the right of the current tab, and plain New Tab
+moves to `cmd + opt + t`. This is a macOS app shortcut, so Chrome sync doesn't
+carry it. `bin/setup` sets it through
+[`config/macos/defaults.sh`](config/macos/defaults.sh). Restart Chrome after.
 
 #### Extensions
 
@@ -139,7 +157,6 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 * `.claude` — set up and track Claude Code config
 * `.agents` — set up and track agents config
 * agent-zero — set up agent-zero
-* macOS settings: add screenshot location and Finder settings to `bin/setup`
 * Spokenly — shortcuts and settings don't sync, so set them up by hand on each machine
 
 ## Contents

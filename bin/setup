@@ -121,6 +121,12 @@ fi
 
 echo ""
 
+info "Applying macOS settings..."
+./config/macos/defaults.sh
+success "Done!"
+
+echo ""
+
 if [ ! -d ~/.tmux/plugins/tpm ]; then
     info "Installing tmux plugin manager..."
     mkdir -p ~/.tmux/plugins
