@@ -139,9 +139,11 @@ else
 fi
 
 # Plugins come from the @plugin lines in ~/.tmux.conf, which bin/install linked
-# above. tpm skips ones that are already installed.
-info "Installing tmux plugins..."
+# above. tpm skips ones that are already installed, and clean_plugins removes
+# ones no longer listed.
+info "Syncing tmux plugins..."
 ~/.tmux/plugins/tpm/bin/install_plugins
+~/.tmux/plugins/tpm/bin/clean_plugins
 reload_tmux
 
 echo ""
