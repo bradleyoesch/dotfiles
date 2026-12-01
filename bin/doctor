@@ -65,6 +65,7 @@ echo ""
 echo "==> Config wiring & bespoke steps"
 check "~/.zshrc sources dotfiles" "grep -q 'source ~/.config/dotfiles/.zshrc' \"\$HOME/.zshrc\""
 check "~/.gitconfig includes dotfiles" "grep -q 'path = ~/.config/dotfiles/.gitconfig' \"\$HOME/.gitconfig\""
+check "~/.ssh/config includes dotfiles" "grep -q '^Include ~/.config/dotfiles/ssh/github.conf' \"\$HOME/.ssh/config\""
 check "nvm installed" "test -s \"\$HOME/.nvm/nvm.sh\""
 check "node active" "command -v node"
 # tmux plugins (tpm included) from the @plugin lines in .tmux.conf

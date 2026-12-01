@@ -17,6 +17,9 @@
     ~/.config/dotfiles/plugins/per-directory-history.zsh:
       path: config/zsh/plugins/per-directory-history.zsh
       create: true
+    ~/.config/dotfiles/ssh/github.conf:
+      path: config/ssh/github.conf
+      create: true
     ~/.config/dotfiles/.zshrc: config/zsh/.zshrc
 
 # Direct symlinks for app-specific locations
@@ -57,6 +60,11 @@
       path: config/sublime/MarkdownPreview.sublime-settings
       force: true
 
+# ssh refuses a ~/.ssh that others can read, and ensure_lines below needs it to exist
+- create:
+    ~/.ssh:
+      mode: 0700
+
 # Add source/include lines (idempotent - creates if missing, appends if exists)
 - ensure_lines:
     - file: ~/.zshrc
@@ -81,6 +89,16 @@
             # Managed by dotfiles
             [include]
                 path = ~/.config/dotfiles/.gitconfig
+    # Lines can only be appended, so Match all ends whatever Host block comes
+    # before it. Without it the Include would only apply to that block's hosts.
+    - file: ~/.ssh/config
+      lines:
+        - pattern: '^\s*Include ~/.config/dotfiles/ssh/github.conf'
+          content: |
+
+            # Managed by dotfiles
+            Match all
+            Include ~/.config/dotfiles/ssh/github.conf
 
 - create:
     - ~/.vim/undo-history
