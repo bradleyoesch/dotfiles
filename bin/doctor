@@ -73,7 +73,6 @@ while IFS= read -r plugin; do
 done < <(sed -nE "s/^set -g @plugin '([^']+)'.*/\1/p" "$DOTFILES_DIR/config/tmux/.tmux.conf")
 check "vim-sensible installed" "test -d \"\$HOME/.vim/pack/tpope/start/sensible\""
 check "codex installed" "command -v codex"
-check "subl symlink exists" "test -L /usr/local/bin/subl"
 check "iTerm2 custom prefs set" "test \"\$(defaults read com.googlecode.iterm2 PrefsCustomFolder 2>/dev/null)\" = '$DOTFILES_DIR/config/iterm2'"
 # Run config/macos/defaults.sh --check to see which settings differ
 check "macOS settings applied" "\"$DOTFILES_DIR/config/macos/defaults.sh\" --check"

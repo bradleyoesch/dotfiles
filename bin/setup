@@ -95,14 +95,6 @@ fi
 info "Linking dotfiles..."
 "$DOTFILES_DIR/bin/install"
 
-if [ ! -L /usr/local/bin/subl ]; then
-    info "Symlinking Sublime to subl..."
-    sudo ln -sf /Applications/Sublime\ Text.app/Contents/SharedSupport/bin/subl /usr/local/bin/subl
-    success "Done!"
-else
-    info "subl symlink already exists, skipping"
-fi
-
 info "Updating VLC settings..."
 ./config/vlc/sync.sh import
 success Done!
