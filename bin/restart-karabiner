@@ -1,0 +1,15 @@
+#!/usr/bin/env zsh
+# Restart Karabiner so it loads config/karabiner/karabiner.json. Karabiner
+# watches ~/.config/karabiner/, so edits made through the dotbot symlink fire no
+# event and it keeps running the old config. Fails if a service won't restart,
+# e.g. before Karabiner-Elements has been opened once.
+
+source "${0:A:h}/lib.sh"  # :A resolves symlinks
+
+for service in Karabiner-Console-User-Server Karabiner-Core-Service-rev2; do
+  launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.$service" || {
+    error "Couldn't restart $service. Quit and reopen Karabiner-Elements to restart Karabiner"
+    exit 1
+  }
+done
+success "Restarted Karabiner"

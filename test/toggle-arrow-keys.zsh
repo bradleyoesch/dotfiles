@@ -6,12 +6,12 @@
 DOTFILES_DIR="${0:A:h:h}"
 failures=0
 
-# Fresh sandbox: script, lib.sh, the real config, and a fake launchctl that
+# Fresh sandbox: scripts, lib.sh, the real config, and a fake launchctl that
 # logs its calls and exits with $FAKE_LAUNCHCTL_EXIT.
 setup() {
   sandbox=$(mktemp -d)
   mkdir -p "$sandbox/bin" "$sandbox/config/karabiner" "$sandbox/fakebin"
-  /bin/cp "$DOTFILES_DIR/bin/toggle-arrow-keys" "$DOTFILES_DIR/bin/lib.sh" "$sandbox/bin/"
+  /bin/cp "$DOTFILES_DIR/bin/toggle-arrow-keys" "$DOTFILES_DIR/bin/restart-karabiner" "$DOTFILES_DIR/bin/lib.sh" "$sandbox/bin/"
   /bin/cp "$DOTFILES_DIR/config/karabiner/karabiner.json" "$sandbox/config/karabiner/"
   config="$sandbox/config/karabiner/karabiner.json"
   /bin/cp "$config" "$sandbox/original.json"

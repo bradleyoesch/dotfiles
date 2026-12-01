@@ -65,9 +65,7 @@ else
 fi
 print -rn -- "$content" > "$config" || die "Couldn't write $config"
 
-for service in Karabiner-Console-User-Server Karabiner-Core-Service-rev2; do
-  launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.$service" \
-    || die "Toggled arrow keys $state in $config, but couldn't restart $service. Quit and reopen Karabiner-Elements to restart Karabiner"
-done
+"$DOTFILES_DIR/bin/restart-karabiner" \
+  || die "Toggled arrow keys $state in $config, but Karabiner didn't restart"
 
 printf "Arrow keys: ${BOLD}%s${RESET}\n" "$state"

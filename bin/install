@@ -20,3 +20,6 @@ mkdir -p ~/.config/dotfiles
   -p dotbot-if/if.py \
   -p dotbot-ed/ed.py \
   -c "${CONFIG}" "${@}"
+
+# restart-karabiner says what to do if it fails, and that shouldn't fail install
+"${BASEDIR}/bin/restart-karabiner" || true
