@@ -8,11 +8,12 @@ zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'   # case-insensitive
 zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors ''
 
-# options (curated oh-my-zsh defaults). NO share_history, it would fight
-# per-directory-history and leak commands across dirs/panes.
+# options (curated oh-my-zsh defaults). NO share_history, it pulls other panes'
+# commands into running shells. INC_APPEND_HISTORY writes each command as it
+# runs, so new shells see it without changing shells that are already open.
 setopt AUTO_CD
 setopt AUTO_PUSHD PUSHD_IGNORE_DUPS
-setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_VERIFY HIST_REDUCE_BLANKS
+setopt EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_VERIFY HIST_REDUCE_BLANKS INC_APPEND_HISTORY
 setopt INTERACTIVE_COMMENTS
 HISTFILE=~/.zsh_history
 HISTSIZE=50000
