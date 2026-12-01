@@ -137,7 +137,7 @@ Set global hotkey:
 ### Rectangle
 
 Import settings from [`config/rectangle/config.json`](config/rectangle/config.json)
-- `cmd + space > Rectangle > Gear icon > Import (at bottom)`
+- `cmd + space > Rectangle > App Settings > Import Config`
 
 ### Spokenly
 
