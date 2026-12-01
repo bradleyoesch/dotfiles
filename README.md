@@ -67,6 +67,17 @@ open /Applications
 
 Then follow each app's section below.
 
+### Claude Code
+
+Run `/tui default` once to switch to the classic renderer. It saves
+`"tui": "default"` to `~/.claude/settings.json`, which this repo doesn't track.
+
+Fullscreen mode draws on the terminal's alternate screen, which has no tmux
+scrollback. Copy mode then stops at one screen of text, so scrolling up in tmux
+can't reach earlier parts of the session. The classic renderer writes into
+normal scrollback, which the tmux wheel bindings in
+[`config/tmux/.tmux.conf`](config/tmux/.tmux.conf) scroll through.
+
 ### Codex
 
 Codex doesn't support including a separate TOML snippet. The app also writes
