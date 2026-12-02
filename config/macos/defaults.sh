@@ -52,6 +52,9 @@ for corner action in tr 4 bl 13 br 1; do
   pref com.apple.dock wvous-$corner-modifier -int 0
 done
 
+# Press 🌐 key to: 0 Do Nothing, 1 Change Input Source, 2 Show Emoji & Symbols, 3 Start Dictation
+pref com.apple.HIToolbox AppleFnUsageType -int 0
+
 pref com.apple.finder FXPreferredViewStyle -string Nlsv
 pref com.apple.finder NewWindowTarget -string PfLo
 pref com.apple.finder NewWindowTargetPath -string "file://$HOME/Downloads/"
@@ -110,4 +113,5 @@ fi
 (( $+changed[NSGlobalDomain] || $+changed[com.apple.AppleMultitouchTrackpad] ||
    $+changed[com.apple.driver.AppleBluetoothMultitouch.trackpad] )) &&
   echo "Log out and back in to finish applying scroll direction and tap to click"
+(( $+changed[com.apple.HIToolbox] )) && echo "Log out and back in to finish applying the 🌐 key setting"
 exit 0
