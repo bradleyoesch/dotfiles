@@ -54,4 +54,3 @@ zsh config is split into files under `config/zsh/`, symlinked into
 ## Commit guidelines
 
 * Scope commits tightly. One concern per commit, don't sweep unrelated changes in.
-* Follow the user's global writing rules: `*` bullets, contractions, no em dashes or semicolons.
