@@ -57,9 +57,6 @@
     ~/Library/Application Support/Sublime Text/Packages/User/Package Control.sublime-settings:
       path: config/sublime/Package Control.sublime-settings
       force: true
-    ~/Library/Application Support/Sublime Text/Packages/User/MarkdownPreview.sublime-settings:
-      path: config/sublime/MarkdownPreview.sublime-settings
-      force: true
 
 # ssh refuses a ~/.ssh that others can read, and ensure_lines below needs it to exist
 - create:
