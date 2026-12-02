@@ -170,8 +170,15 @@ Log in with Facebook, double check settings
 
 ### Sublime Text
 
-Settings and the `subl` command are set up automatically. If the theme looks
-broken, reinstall it:
+Settings and the `subl` command are set up automatically. Packages need
+Package Control, which you install by hand:
+
+1. `cmd + shift + P > Install Package Control`
+1. Restart Sublime. Package Control installs every package listed in
+   `installed_packages` in
+   [`config/sublime/Package Control.sublime-settings`](config/sublime/Package%20Control.sublime-settings)
+
+If the theme looks broken, reinstall it:
 
 - `cmd + ,` for preferences
 - visit https://monokai.pro/sublime-text to install (may be under `Monokai+`)
