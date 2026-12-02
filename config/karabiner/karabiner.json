@@ -136,13 +136,13 @@
                         ]
                     },
                     {
-                        "description": "Press period and slash together to type agreed",
+                        "description": "Press l and semicolon together to type agreed",
                         "manipulators": [
                             {
                                 "from": {
                                     "simultaneous": [
-                                        { "key_code": "period" },
-                                        { "key_code": "slash" }
+                                        { "key_code": "l" },
+                                        { "key_code": "semicolon" }
                                     ]
                                 },
                                 "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
