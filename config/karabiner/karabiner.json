@@ -134,6 +134,29 @@
                                 "type": "basic"
                             }
                         ]
+                    },
+                    {
+                        "description": "Press period and slash together to type agreed",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "period" },
+                                        { "key_code": "slash" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [
+                                    { "key_code": "a" },
+                                    { "key_code": "g" },
+                                    { "key_code": "r" },
+                                    { "key_code": "e" },
+                                    { "key_code": "e" },
+                                    { "key_code": "d" }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
                     }
                 ]
             },
