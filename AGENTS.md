@@ -46,8 +46,11 @@ zsh config is split into files under `config/zsh/`, symlinked into
 * Karabiner doesn't auto-reload `config/karabiner/karabiner.json`. It watches
   `~/.config/karabiner/`, so writing through the dotbot symlink fires no event there and
   the daemon can keep running a stale config for weeks.
-  * Restart it after editing: `bin/restart-karabiner`. `bin/install` and
-    `bin/toggle-arrow-keys` already run it.
+  * Restart it after editing: `bin/restart-karabiner`. `bin/install` already runs it.
+  * To switch a rule on and off, give it a variable condition and flip the
+    variable with `set_variable` or `karabiner_cli --set-variables`, as
+    `bin/toggle-arrow-keys` does. Editing the file would leave a change to commit
+    after every toggle.
   * Nothing gets logged on reload, so confirm with the restarted process's start time.
   * Lint rules before restarting: `karabiner_cli --lint-complex-modifications` on a file shaped `{"title": ..., "rules": [...]}`. It catches bad key codes, not just bad JSON.
 

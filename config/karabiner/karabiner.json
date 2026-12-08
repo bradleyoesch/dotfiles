@@ -19,24 +19,87 @@
                         ]
                     },
                     {
-                        "description": "Disable bare arrow keys (use ctrl+hjkl instead; shift/option/command combos pass through)",
+                        "description": "Press left, down, and right arrows together twice to toggle bare arrow keys on and off",
                         "manipulators": [
                             {
+                                "conditions": [
+                                    { "name": "arrow_toggle_pending", "type": "variable_if", "value": 1 },
+                                    { "name": "arrow_keys_enabled", "type": "variable_if", "value": 1 }
+                                ],
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "left_arrow" },
+                                        { "key_code": "down_arrow" },
+                                        { "key_code": "right_arrow" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [
+                                    { "set_variable": { "name": "arrow_toggle_pending", "value": 0 } },
+                                    { "set_variable": { "name": "arrow_keys_enabled", "value": 0 } }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    { "name": "arrow_toggle_pending", "type": "variable_if", "value": 1 },
+                                    { "name": "arrow_keys_enabled", "type": "variable_unless", "value": 1 }
+                                ],
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "left_arrow" },
+                                        { "key_code": "down_arrow" },
+                                        { "key_code": "right_arrow" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [
+                                    { "set_variable": { "name": "arrow_toggle_pending", "value": 0 } },
+                                    { "set_variable": { "name": "arrow_keys_enabled", "value": 1 } }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "left_arrow" },
+                                        { "key_code": "down_arrow" },
+                                        { "key_code": "right_arrow" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [{ "set_variable": { "name": "arrow_toggle_pending", "value": 1 } }],
+                                "to_delayed_action": {
+                                    "to_if_canceled": [{ "set_variable": { "name": "arrow_toggle_pending", "value": 0 } }],
+                                    "to_if_invoked": [{ "set_variable": { "name": "arrow_toggle_pending", "value": 0 } }]
+                                },
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Disable bare arrow keys unless arrow_keys_enabled is 1 (use ctrl+hjkl instead; shift/option/command combos pass through)",
+                        "manipulators": [
+                            {
+                                "conditions": [{ "name": "arrow_keys_enabled", "type": "variable_unless", "value": 1 }],
                                 "from": { "key_code": "left_arrow" },
                                 "to": [{ "key_code": "vk_none" }],
                                 "type": "basic"
                             },
                             {
+                                "conditions": [{ "name": "arrow_keys_enabled", "type": "variable_unless", "value": 1 }],
                                 "from": { "key_code": "down_arrow" },
                                 "to": [{ "key_code": "vk_none" }],
                                 "type": "basic"
                             },
                             {
+                                "conditions": [{ "name": "arrow_keys_enabled", "type": "variable_unless", "value": 1 }],
                                 "from": { "key_code": "up_arrow" },
                                 "to": [{ "key_code": "vk_none" }],
                                 "type": "basic"
                             },
                             {
+                                "conditions": [{ "name": "arrow_keys_enabled", "type": "variable_unless", "value": 1 }],
                                 "from": { "key_code": "right_arrow" },
                                 "to": [{ "key_code": "vk_none" }],
                                 "type": "basic"
