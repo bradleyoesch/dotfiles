@@ -121,6 +121,30 @@ success "Done!"
 
 echo ""
 
+# Shortcuts live in a database, not files, so they can't be symlinked. Import
+# each config/shortcuts/*.plist that's missing. Importing needs a signed file,
+# and signing needs iCloud.
+installed_shortcuts="$(shortcuts list)"
+shortcuts_missing=false
+for shortcut_source in config/shortcuts/*.plist; do
+    shortcut_name="${shortcut_source:t:r}"
+    if grep -qxF "$shortcut_name" <<< "$installed_shortcuts"; then
+        info "Shortcut $shortcut_name already installed, skipping"
+        continue
+    fi
+    shortcut_dir="$(mktemp -d)"
+    plutil -convert binary1 -o "$shortcut_dir/unsigned.shortcut" "$shortcut_source"
+    if shortcuts sign --mode anyone --input "$shortcut_dir/unsigned.shortcut" --output "$shortcut_dir/$shortcut_name.shortcut"; then
+        info "Importing shortcut $shortcut_name, click Add Shortcut..."
+        open "$shortcut_dir/$shortcut_name.shortcut"
+    else
+        error "Couldn't sign shortcut $shortcut_name. Create it by hand in Shortcuts, matching $shortcut_source"
+        shortcuts_missing=true
+    fi
+done
+
+echo ""
+
 if [ ! -d ~/.tmux/plugins/tpm ]; then
     info "Installing tmux plugin manager..."
     mkdir -p ~/.tmux/plugins
@@ -155,4 +179,5 @@ info "Next steps"
 echo "* Open new shells to load the latest zsh config. Open ones keep the old config"
 $iterm2_prefs_changed && echo "* Restart iTerm2 to load its settings from config/iterm2"
 pgrep -xq VLC && echo "* Restart VLC to load the imported settings"
+$shortcuts_missing && echo "* Create the missing shortcuts by hand, see Shortcuts in the README"
 echo "* New machine? Continue with the README: Restart, Applications, Work"

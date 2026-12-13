@@ -221,6 +221,41 @@
                                 "type": "basic"
                             }
                         ]
+                    },
+                    {
+                        "description": "Press close bracket and backslash together twice to toggle Night Shift (runs the Toggle Night Shift shortcut)",
+                        "manipulators": [
+                            {
+                                "conditions": [{ "name": "night_shift_toggle_pending", "type": "variable_if", "value": 1 }],
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "close_bracket" },
+                                        { "key_code": "backslash" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [
+                                    { "set_variable": { "name": "night_shift_toggle_pending", "value": 0 } },
+                                    { "shell_command": "/usr/bin/shortcuts run 'Toggle Night Shift'" }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "from": {
+                                    "simultaneous": [
+                                        { "key_code": "close_bracket" },
+                                        { "key_code": "backslash" }
+                                    ]
+                                },
+                                "parameters": { "basic.simultaneous_threshold_milliseconds": 100 },
+                                "to": [{ "set_variable": { "name": "night_shift_toggle_pending", "value": 1 } }],
+                                "to_delayed_action": {
+                                    "to_if_canceled": [{ "set_variable": { "name": "night_shift_toggle_pending", "value": 0 } }],
+                                    "to_if_invoked": [{ "set_variable": { "name": "night_shift_toggle_pending", "value": 0 } }]
+                                },
+                                "type": "basic"
+                            }
+                        ]
                     }
                 ]
             },

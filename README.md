@@ -150,6 +150,17 @@ Set global hotkey:
 Import settings from [`config/rectangle/config.json`](config/rectangle/config.json)
 - `cmd + space > Rectangle > App Settings > Import Config`
 
+### Shortcuts
+
+`bin/setup` imports each shortcut in [`config/shortcuts/`](config/shortcuts/)
+when you're signed into iCloud, which signing needs. Click Add Shortcut when
+each one opens. Without iCloud, create them by hand:
+
+- Toggle Night Shift: one Set Night Shift action, set to Toggle. The Karabiner
+  chord `] + \` pressed twice runs it, so the name must match exactly.
+
+`bin/doctor` checks that each shortcut is installed.
+
 ### Spokenly
 
 Settings don't sync, so set them by hand:

@@ -75,6 +75,11 @@ done < <(sed -nE "s/^set -g @plugin '([^']+)'.*/\1/p" "$DOTFILES_DIR/config/tmux
 check "vim-sensible installed" "test -d \"\$HOME/.vim/pack/tpope/start/sensible\""
 check "codex installed" "command -v codex"
 check "iTerm2 custom prefs set" "test \"\$(defaults read com.googlecode.iterm2 PrefsCustomFolder 2>/dev/null)\" = '$DOTFILES_DIR/config/iterm2'"
+installed_shortcuts="$(shortcuts list 2>/dev/null)"
+for shortcut_source in "$DOTFILES_DIR"/config/shortcuts/*.plist; do
+  shortcut_name="$(basename "$shortcut_source" .plist)"
+  check "shortcut $shortcut_name" "grep -qxF '$shortcut_name' <<< \"\$installed_shortcuts\""
+done
 # Run config/macos/defaults.sh --check to see which settings differ
 check "macOS settings applied" "\"$DOTFILES_DIR/config/macos/defaults.sh\" --check"
 
