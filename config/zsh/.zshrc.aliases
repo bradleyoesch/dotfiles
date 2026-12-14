@@ -62,6 +62,16 @@ alias cc="clear"
 # -I : ignore the given files/directories
 alias tree="tree -aCI 'node_modules|.git|.gitmodules|.worktrees'"
 
+# Claude Code only writes clickable (OSC 8) links for terminals on its list, and
+# herdr panes report TERM_PROGRAM=herdr, which isn't on it. Without them a URL
+# that wraps opens only its first line. Forced for claude only, since tools that
+# honor FORCE_HYPERLINK also write link codes into pipes and logs.
+# https://github.com/herdrdev/herdr/issues/4748
+# Not enough on its own yet: herdr 0.9.5 keeps links from iTerm2 while mouse
+# capture is on, so Cmd-click still opens only the clicked row. Wrapped links
+# should open in full once https://github.com/herdrdev/herdr/pull/5457 ships.
+[[ $TERM_PROGRAM == herdr ]] && alias claude='FORCE_HYPERLINK=1 claude'
+
 ########
 # else #
 ########
