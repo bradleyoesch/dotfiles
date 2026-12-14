@@ -11,7 +11,6 @@ new_cwd = "follow"
 prefix = "ctrl+space"
 
 # tmux muscle memory
-detach = "prefix+d"                                   # herdr default is prefix+q
 rename_tab = ["prefix+shift+t", "prefix+comma"]       # tmux `,` rename window
 rename_pane = ["prefix+shift+p", "prefix+period"]     # your `.` rename pane
 close_tab = ["prefix+shift+x", "prefix+ampersand"]    # tmux `&` kill window
