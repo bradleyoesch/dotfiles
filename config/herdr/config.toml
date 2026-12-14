@@ -1,0 +1,51 @@
+# herdr config, mapped from config/tmux/.tmux.conf. Linked to ~/.config/herdr/config.toml.
+# Apply edits to a running server: herdr server reload-config (or prefix+shift+r)
+onboarding = false
+
+[terminal]
+# Like tmux `-c "#{pane_current_path}"`: new panes and tabs start in the current pane's folder.
+new_cwd = "follow"
+
+[keys]
+# tmux: set -g prefix C-Space
+prefix = "ctrl+space"
+
+# tmux muscle memory
+detach = "prefix+d"                                   # herdr default is prefix+q
+rename_tab = ["prefix+shift+t", "prefix+comma"]       # tmux `,` rename window
+rename_pane = ["prefix+shift+p", "prefix+period"]     # your `.` rename pane
+close_tab = ["prefix+shift+x", "prefix+ampersand"]    # tmux `&` kill window
+last_pane = "prefix+semicolon"                        # tmux `;` last pane
+cycle_pane_next = ["prefix+tab", "prefix+o"]          # tmux `o` next pane
+
+# Splits: pain-control style. herdr "vertical" = side by side, "horizontal" = stacked.
+split_vertical = ["prefix+v", "prefix+\\", "prefix+|", "prefix+percent"]
+split_horizontal = ["prefix+minus", "prefix+\"", "prefix+_"]
+
+# tmux-pain-control: ctrl+h/j/k/l also move between panes, < and > move the tab
+focus_pane_left = ["prefix+h", "prefix+ctrl+h"]
+focus_pane_down = ["prefix+j", "prefix+ctrl+j"]
+focus_pane_up = ["prefix+k", "prefix+ctrl+k"]
+focus_pane_right = ["prefix+l", "prefix+ctrl+l"]
+move_tab_previous = "prefix+<"
+move_tab_next = "prefix+>"
+
+# tmux-sensible: ctrl+n / ctrl+p also switch tabs
+next_tab = ["prefix+n", "prefix+ctrl+n"]
+previous_tab = ["prefix+p", "prefix+ctrl+p"]
+
+
+# Already the same as tmux / pain-control by default:
+#   c new tab, n/p next/prev tab, 1..9 jump to tab, x close pane, z zoom,
+#   [ copy mode, h/j/k/l move between panes, w workspace picker
+
+[ui]
+# tmux creates windows without asking for a name
+prompt_new_tab_name = false
+
+# tmux: bind \' ... "/clear" in Claude/Codex, C-u C-l elsewhere
+[[keys.command]]
+key = "prefix+'"
+type = "shell"
+command = "~/.config/herdr/bin/clear-pane.sh"
+description = "/clear in Claude/Codex, otherwise clear line and screen"

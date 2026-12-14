@@ -37,6 +37,14 @@
     ~/.local/bin/toggle-arrow-keys:
       path: bin/toggle-arrow-keys
       create: true
+    # Link files, not ~/.config/herdr itself: herdr keeps its socket, logs, and
+    # session state in that folder.
+    ~/.config/herdr/config.toml:
+      path: config/herdr/config.toml
+      create: true
+    ~/.config/herdr/bin/clear-pane.sh:
+      path: config/herdr/bin/clear-pane.sh
+      create: true
     ~/.tmux.conf: config/tmux/.tmux.conf
     ~/.vimrc: config/vim/.vimrc
     # nvm auto-installs these into every new node version (fixes globals

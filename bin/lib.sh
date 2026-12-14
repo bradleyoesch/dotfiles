@@ -23,3 +23,14 @@ reload_tmux() {
     error "Couldn't reload tmux config. Run: tmux source-file ~/.tmux.conf"
   fi
 }
+
+# Same for a running herdr server and ~/.config/herdr/config.toml.
+reload_herdr() {
+  command -v herdr &>/dev/null || return 0
+  herdr status server 2>/dev/null | grep -q '^status: running' || return 0
+  if herdr server reload-config >/dev/null; then
+    success "Reloaded herdr config"
+  else
+    error "Couldn't reload herdr config. Run: herdr server reload-config"
+  fi
+}

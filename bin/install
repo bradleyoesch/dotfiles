@@ -26,3 +26,4 @@ mkdir -p ~/.config/dotfiles
 # Neither failure fails install, both say what to do.
 "${BASEDIR}/bin/restart-karabiner" || true
 reload_tmux
+reload_herdr
