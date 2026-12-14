@@ -30,6 +30,9 @@ focus_pane_right = ["prefix+l", "prefix+ctrl+l"]
 move_tab_previous = "prefix+<"
 move_tab_next = "prefix+>"
 
+# prefix+shift+g runs bin/new-worktree.sh instead (see [[keys.command]] below)
+new_worktree = ""
+
 # tmux-sensible: ctrl+n / ctrl+p also switch tabs
 next_tab = ["prefix+n", "prefix+ctrl+n"]
 previous_tab = ["prefix+p", "prefix+ctrl+p"]
@@ -66,6 +69,16 @@ key = "prefix+shift+b"
 type = "shell"
 command = "~/.config/herdr/bin/bell-pane.sh"
 description = "toggle a bell for this pane's agent"
+
+# Worktrees go in <repo root>/.worktrees/<branch>, not [worktrees] directory,
+# which is one folder for every repo.
+[[keys.command]]
+key = "prefix+shift+g"
+type = "popup"
+command = "~/.config/herdr/bin/new-worktree.sh"
+description = "new worktree in <repo root>/.worktrees"
+width = "60%"
+height = 8
 
 [ui.sound]
 enabled = false
