@@ -42,6 +42,9 @@
     ~/.config/herdr/config.toml:
       path: config/herdr/config.toml
       create: true
+    ~/.config/herdr/bin/bell-pane.sh:
+      path: config/herdr/bin/bell-pane.sh
+      create: true
     ~/.config/herdr/bin/clear-pane.sh:
       path: config/herdr/bin/clear-pane.sh
       create: true

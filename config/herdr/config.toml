@@ -57,3 +57,19 @@ key = "prefix+shift+s"
 type = "shell"
 command = "~/.config/herdr/bin/respawn-pane.sh"
 description = "replace the pane with a fresh shell in the same folder"
+
+# Bell for one pane, toggled on and off: rings when its agent finishes or needs
+# input, and shows 🔔 in the sidebar. herdr's own sound below can't be turned
+# on per pane or mid-session.
+[[keys.command]]
+key = "prefix+shift+b"
+type = "shell"
+command = "~/.config/herdr/bin/bell-pane.sh"
+description = "toggle a bell for this pane's agent"
+
+[ui.sound]
+enabled = false
+
+# herdr's default agent rows, plus the $bell token bell-pane.sh sets.
+[ui.sidebar.agents]
+rows = [["state_icon", "machine", "workspace", "tab"], ["agent", "$bell"]]
