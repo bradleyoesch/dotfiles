@@ -54,6 +54,9 @@
     ~/.config/herdr/bin/new-worktree.sh:
       path: config/herdr/bin/new-worktree.sh
       create: true
+    ~/.config/herdr/bin/swap-pane.sh:
+      path: config/herdr/bin/swap-pane.sh
+      create: true
     ~/.config/herdr/bin/respawn-pane.sh:
       path: config/herdr/bin/respawn-pane.sh
       create: true

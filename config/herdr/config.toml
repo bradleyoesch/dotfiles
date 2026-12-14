@@ -87,6 +87,19 @@ description = "new worktree in <repo root>/.worktrees"
 width = "60%"
 height = 8
 
+# tmux: { and } swap the pane with the previous or next one
+[[keys.command]]
+key = "prefix+{"
+type = "shell"
+command = "~/.config/herdr/bin/swap-pane.sh previous"
+description = "swap with the previous pane"
+
+[[keys.command]]
+key = "prefix+}"
+type = "shell"
+command = "~/.config/herdr/bin/swap-pane.sh next"
+description = "swap with the next pane"
+
 # herdr has no key for reordering workspaces, so these call its socket API.
 [[keys.command]]
 key = "prefix+<"
