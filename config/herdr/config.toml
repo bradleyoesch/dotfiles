@@ -45,6 +45,9 @@ previous_tab = ["prefix+p", "prefix+ctrl+p"]
 [ui]
 # tmux creates windows without asking for a name
 prompt_new_tab_name = false
+# tmux-style: tab row at the bottom, hidden when a workspace has one tab
+tab_bar_position = "bottom"
+hide_tab_bar_when_single_tab = true
 
 # tmux: bind \' ... "/clear" in Claude/Codex, C-u C-l elsewhere
 [[keys.command]]
