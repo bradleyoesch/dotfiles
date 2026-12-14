@@ -164,6 +164,21 @@ reload_tmux
 
 echo ""
 
+# herdr integrations add hooks to each agent's own config (~/.claude, ~/.codex)
+# so herdr can track its state and resume its sessions.
+herdr_integrations="$(herdr integration status)"
+for agent in claude codex; do
+    if grep -q "^$agent: current" <<< "$herdr_integrations"; then
+        info "herdr $agent integration already installed, skipping"
+        continue
+    fi
+    info "Installing herdr $agent integration..."
+    herdr integration install "$agent"
+    success "Done!"
+done
+
+echo ""
+
 if [ ! -d ~/.vim/pack/tpope/start/sensible ]; then
     info "Installing vim-sensible..."
     mkdir -p ~/.vim/pack/tpope/start
