@@ -48,6 +48,9 @@
     ~/.config/herdr/bin/clear-pane.sh:
       path: config/herdr/bin/clear-pane.sh
       create: true
+    ~/.config/herdr/bin/move-workspace.sh:
+      path: config/herdr/bin/move-workspace.sh
+      create: true
     ~/.config/herdr/bin/new-worktree.sh:
       path: config/herdr/bin/new-worktree.sh
       create: true

@@ -22,24 +22,27 @@ cycle_pane_next = ["prefix+tab", "prefix+o"]          # tmux `o` next pane
 split_vertical = ["prefix+v", "prefix+\\", "prefix+|", "prefix+percent"]
 split_horizontal = ["prefix+minus", "prefix+\"", "prefix+_"]
 
-# tmux-pain-control: ctrl+h/j/k/l also move between panes, < and > move the tab
+# tmux-pain-control: ctrl+h/j/k/l also move between panes
 focus_pane_left = ["prefix+h", "prefix+ctrl+h"]
 focus_pane_down = ["prefix+j", "prefix+ctrl+j"]
 focus_pane_up = ["prefix+k", "prefix+ctrl+k"]
 focus_pane_right = ["prefix+l", "prefix+ctrl+l"]
-move_tab_previous = "prefix+<"
-move_tab_next = "prefix+>"
+
+# Workspaces: n/p step through them, 1..9 jump to one, and < and > move the
+# current one (see [[keys.command]] below). n/p and 1..9 were tab keys by
+# default; tabs keep ctrl+n / ctrl+p, from tmux-sensible.
+next_workspace = "prefix+n"
+previous_workspace = "prefix+p"
+switch_workspace = "prefix+1..9"
+switch_tab = ""
+next_tab = "prefix+ctrl+n"
+previous_tab = "prefix+ctrl+p"
 
 # prefix+shift+g runs bin/new-worktree.sh instead (see [[keys.command]] below)
 new_worktree = ""
 
-# tmux-sensible: ctrl+n / ctrl+p also switch tabs
-next_tab = ["prefix+n", "prefix+ctrl+n"]
-previous_tab = ["prefix+p", "prefix+ctrl+p"]
-
-
 # Already the same as tmux / pain-control by default:
-#   c new tab, n/p next/prev tab, 1..9 jump to tab, x close pane, z zoom,
+#   c new tab, x close pane, z zoom,
 #   [ copy mode, h/j/k/l move between panes, w workspace picker
 
 [ui]
@@ -82,6 +85,19 @@ command = "~/.config/herdr/bin/new-worktree.sh"
 description = "new worktree in <repo root>/.worktrees"
 width = "60%"
 height = 8
+
+# herdr has no key for reordering workspaces, so these call its socket API.
+[[keys.command]]
+key = "prefix+<"
+type = "shell"
+command = "~/.config/herdr/bin/move-workspace.sh previous"
+description = "move this workspace up"
+
+[[keys.command]]
+key = "prefix+>"
+type = "shell"
+command = "~/.config/herdr/bin/move-workspace.sh next"
+description = "move this workspace down"
 
 [ui.sound]
 enabled = false
