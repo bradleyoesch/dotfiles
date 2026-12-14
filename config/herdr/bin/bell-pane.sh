@@ -16,7 +16,7 @@ mkdir -p "$state_dir"
 
 # The sidebar shows the token through "$bell" in [ui.sidebar.agents] rows.
 # herdr's parser wants the pane ID before the options.
-show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token bell=🔔 >/dev/null; }
+show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token bell=♪ >/dev/null; }
 hide_bell() { "$herdr" pane report-metadata "$pane" --source bell --clear-token bell >/dev/null 2>&1 || true; }
 
 # Already watching this pane: stop.
