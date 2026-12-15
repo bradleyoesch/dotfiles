@@ -126,3 +126,15 @@ python3 -m unittest -v test_fastcopy
 
 The label tests use the expected labels from the upstream Huffman and
 tmux-fastcopy tests.
+
+## License
+
+This plugin is a Python translation of
+[tmux-fastcopy](https://github.com/abhinav/tmux-fastcopy), Copyright (C) 2023
+Abhinav Gupta, so it uses the same license: GPL-2.0-or-later. `LICENSE` has
+the full text. The license covers this folder only, not the rest of the
+dotfiles repo.
+
+The label generation is a port of
+[huffman-go](https://github.com/abhinav/huffman-go), Copyright (c) 2024 Abhinav
+Gupta, under the BSD 3-Clause License. `LICENSE.huffman-go` has its notice.

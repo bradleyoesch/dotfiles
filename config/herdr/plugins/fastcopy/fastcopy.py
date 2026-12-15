@@ -1,4 +1,25 @@
 #!/usr/bin/env python3
+# fastcopy: a herdr plugin ported from tmux-fastcopy
+# Copyright (C) 2023 Abhinav Gupta (tmux-fastcopy)
+# Copyright (C) 2026 Bradley Oesch (this port)
+#
+# Translated from tmux-fastcopy's Go source to Python and adapted to herdr by
+# Bradley Oesch in December 2026: https://github.com/abhinav/tmux-fastcopy
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program; if not, write to the Free Software Foundation, Inc.,
+# 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+# See LICENSE in this folder for the full text.
 """Fastcopy for herdr: label the text in a pane and copy what you pick.
 
 A port of tmux-fastcopy (github.com/abhinav/tmux-fastcopy) to a herdr plugin.
@@ -275,6 +296,8 @@ def huffman_labels(base, freqs):
     """Prefix-free labels, as digit lists in the given base, shortest for the most frequent.
 
     A port of go.abhg.dev/algorithm/huffman, which tmux-fastcopy uses.
+    Copyright (c) 2024, Abhinav Gupta. BSD 3-Clause License; see
+    LICENSE.huffman-go in this folder for its notice, conditions, and disclaimer.
     """
     if len(freqs) == 0:
         return []
