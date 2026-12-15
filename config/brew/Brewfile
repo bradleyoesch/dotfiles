@@ -39,6 +39,3 @@ cask "spotify"
 cask "sublime-text"
 cask "vlc"
 cask "zed"
-
-# npm globals ('npm install --global')
-npm "carbonyl"
