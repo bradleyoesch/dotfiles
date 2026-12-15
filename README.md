@@ -142,6 +142,26 @@ Set up google account
 Settings load automatically, `bin/setup` points iTerm2 at the custom prefs
 folder ([`config/iterm2/`](config/iterm2/)).
 
+iTerm2 reads [`com.googlecode.iterm2.plist`](config/iterm2/com.googlecode.iterm2.plist)
+when it starts. To change a setting, either:
+
+* change it in iTerm2, then save it to the folder with
+  `Settings > General > Settings > Save Now`, or
+* edit the plist, then quit and reopen iTerm2.
+
+Commit the plist after either one.
+
+The plist holds these settings that the rest of the setup depends on:
+
+* `EnableAPIServer` turns on the Python API, which the Control Center sidebar
+  uses. Its script lives in the work repository (`upkeep-agent`, `bin/sidebar`),
+  not here.
+* `ToolbeltTools` shows the `Control Center` tool in the toolbelt.
+* `NSUserKeyEquivalents` moves `View > Toolbelt > Show Toolbelt` from
+  `cmd + shift + b` to `cmd + shift + c`, which opens the sidebar. This
+  replaces the menu item's own shortcut, and takes Copy Mode's. Copy Mode stays in
+  the Edit menu.
+
 Set global hotkey:
 ``Preferences > Keys > Hotkey > cmd + opt + ` ``
 
