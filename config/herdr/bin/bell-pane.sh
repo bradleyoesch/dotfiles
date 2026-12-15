@@ -1,7 +1,8 @@
 #!/bin/sh
 # Bound to prefix+shift+b (see config.toml). Toggles a bell for one pane: while
 # it's on, Submarine (the ping-me skill's sound) plays each time the pane's agent
-# finishes a turn or needs input, and the agent's sidebar row shows a bell.
+# finishes a turn or needs input, the agent's sidebar row shows a bell, and so
+# does the workspace's row while any of its panes has the bell on.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
 # HERDR_BELL_CMD replaces afplay, e.g. for testing.
@@ -14,10 +15,32 @@ state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 mkdir -p "$state_dir"
 
-# The sidebar shows the token through "$bell" in [ui.sidebar.agents] rows.
-# herdr's parser wants the pane ID before the options.
+# The sidebar shows the token through "$bell" in [ui.sidebar.agents] and
+# [ui.sidebar.spaces] rows. herdr's parser wants the ID before the options.
 show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token bell=♪ >/dev/null; }
 hide_bell() { "$herdr" pane report-metadata "$pane" --source bell --clear-token bell >/dev/null 2>&1 || true; }
+
+workspace_of() {
+  "$herdr" pane get "$1" 2>/dev/null | sed -n 's/.*"workspace_id":"\([^"]*\)".*/\1/p'
+}
+
+# Shows the workspace's bell while any pane in it has a live bell loop. The
+# pane ID is in each pidfile's name, with ':' written as '_'.
+refresh_workspace() {
+  ws="$1"
+  [ -n "$ws" ] || return 0
+  for f in "$state_dir"/*.pid; do
+    [ -f "$f" ] && kill -0 "$(cat "$f")" 2>/dev/null || continue
+    other=$(basename "$f" .pid | tr '_' ':')
+    if [ "$(workspace_of "$other")" = "$ws" ]; then
+      "$herdr" workspace report-metadata "$ws" --source bell --token bell=♪ >/dev/null 2>&1 || true
+      return 0
+    fi
+  done
+  "$herdr" workspace report-metadata "$ws" --source bell --clear-token bell >/dev/null 2>&1 || true
+}
+
+workspace=$(workspace_of "$pane")
 
 # Already watching this pane: stop.
 if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
@@ -26,6 +49,7 @@ if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
   kill "$pid" 2>/dev/null || true
   rm -f "$pidfile"
   hide_bell
+  refresh_workspace "$workspace"
   exit 0
 fi
 
@@ -33,9 +57,10 @@ fi
 "$herdr" agent get "$pane" >/dev/null 2>&1 || exit 0
 
 # Wait for a turn to start, then for it to end or block, then ring. Ends when
-# the agent or pane goes away, because agent wait then fails.
+# the agent or pane goes away, because agent wait then fails. The workspace is
+# looked up before then, since a closed pane has none.
 (
-  trap 'rm -f "$pidfile"; hide_bell' EXIT
+  trap 'rm -f "$pidfile"; hide_bell; refresh_workspace "$workspace"' EXIT
   while :; do
     "$herdr" agent wait "$pane" --until working
     "$herdr" agent wait "$pane" --until idle --until done --until blocked
@@ -44,3 +69,4 @@ fi
 ) </dev/null >/dev/null 2>&1 &
 echo $! > "$pidfile"
 show_bell
+refresh_workspace "$workspace"

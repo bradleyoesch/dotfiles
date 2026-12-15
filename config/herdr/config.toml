@@ -122,3 +122,9 @@ enabled = false
 # session title (the terminal title minus the agent's spinner) in place of the agent name.
 [ui.sidebar.agents]
 rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$bell", fg = "#f9e2af", bold = true }, "terminal_title_stripped"]]
+
+# herdr's default workspace rows without git_status, which shows the ↑/↓
+# commits ahead of or behind the upstream branch, plus the $bell token
+# bell-pane.sh sets while any pane in the workspace has its bell on.
+[ui.sidebar.spaces]
+rows = [[{ token = "$bell", fg = "#f9e2af", bold = true }, "state_icon", "workspace"], ["branch"]]
