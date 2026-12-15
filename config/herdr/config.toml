@@ -115,6 +115,14 @@ type = "shell"
 command = "~/.config/herdr/bin/move-workspace.sh next"
 description = "move this workspace down"
 
+# tmux: tmux-fastcopy on prefix+f. Labels hashes, paths, IPs, and the like in
+# the pane; type a label to copy it. See plugins/fastcopy/README.md.
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "fastcopy.open"
+description = "label text in the pane to copy it, like tmux-fastcopy"
+
 [ui.sound]
 enabled = false
 
