@@ -2042,7 +2042,7 @@
 	<integer>4</integer>
 	<key>ToolbeltTools</key>
 	<array>
-		<string>Control Center sandbox</string>
+		<string>Control Center</string>
 	</array>
 	<key>VisualIndicatorForEsc</key>
 	<false/>
