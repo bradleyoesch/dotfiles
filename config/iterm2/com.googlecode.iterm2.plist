@@ -544,6 +544,11 @@
 	<true/>
 	<key>HotkeyModifiers</key>
 	<integer>1572864</integer>
+	<key>NSUserKeyEquivalents</key>
+	<dict>
+		<key>Show Toolbelt</key>
+		<string>@$c</string>
+	</dict>
 	<key>New Bookmarks</key>
 	<array>
 		<dict>
