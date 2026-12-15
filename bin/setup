@@ -177,6 +177,21 @@ for agent in claude codex; do
     success "Done!"
 done
 
+# herdr plugins kept in this repo, one per config/herdr/plugins/<name> folder.
+# Linking registers the folder itself, so edits take effect without relinking.
+herdr_plugins="$(herdr plugin list)"
+for plugin_dir in "$DOTFILES_DIR"/config/herdr/plugins/*/; do
+    plugin_dir="${plugin_dir%/}"
+    plugin="$(basename "$plugin_dir")"
+    if grep -qF "[local:$plugin_dir]" <<< "$herdr_plugins"; then
+        info "herdr $plugin plugin already linked, skipping"
+        continue
+    fi
+    info "Linking herdr $plugin plugin..."
+    herdr plugin link "$plugin_dir" >/dev/null
+    success "Done!"
+done
+
 echo ""
 
 if [ ! -d ~/.vim/pack/tpope/start/sensible ]; then
