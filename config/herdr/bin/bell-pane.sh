@@ -2,7 +2,9 @@
 # Bound to prefix+shift+b (see config.toml). Toggles a bell for one pane: while
 # it's on, Submarine (the ping-me skill's sound) plays each time the pane's agent
 # finishes a turn or needs input, the agent's sidebar row shows a bell, and so
-# does the workspace's row while any of its panes has the bell on.
+# does the workspace's row while any of its panes has the bell on. The bell is
+# grey, and turns yellow when it rings, until the user switches to its
+# workspace or rang_seconds pass.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
 # HERDR_BELL_CMD replaces afplay, e.g. for testing.
@@ -11,6 +13,7 @@ herdr="${HERDR_BIN_PATH:-herdr}"
 pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
 bell="${HERDR_BELL_CMD:-afplay}"
 sound=/System/Library/Sounds/Submarine.aiff
+rang_seconds=30
 state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 mkdir -p "$state_dir"
@@ -19,6 +22,36 @@ mkdir -p "$state_dir"
 # [ui.sidebar.spaces] rows. herdr's parser wants the ID before the options.
 show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token bell=♪ >/dev/null; }
 hide_bell() { "$herdr" pane report-metadata "$pane" --source bell --clear-token bell >/dev/null 2>&1 || true; }
+
+# After a ring, the yellow $rang token replaces the grey $bell one. It has its
+# own source, so that its TTL, a backstop in case this script dies, expires only
+# the yellow bell.
+show_rang() {
+  hide_bell
+  "$herdr" workspace report-metadata "$workspace" --source bell --clear-token bell >/dev/null 2>&1 || true
+  ttl=$((rang_seconds * 1000))
+  "$herdr" pane report-metadata "$pane" --source bell-rang --token rang=♪ --ttl-ms "$ttl" >/dev/null 2>&1 || true
+  "$herdr" workspace report-metadata "$workspace" --source bell-rang --token rang=♪ --ttl-ms "$ttl" >/dev/null 2>&1 || true
+}
+hide_rang() {
+  "$herdr" pane report-metadata "$pane" --source bell-rang --clear-token rang >/dev/null 2>&1 || true
+  "$herdr" workspace report-metadata "$workspace" --source bell-rang --clear-token rang >/dev/null 2>&1 || true
+}
+
+workspace_focused() { "$herdr" workspace get "$workspace" 2>/dev/null | grep -q '"focused":true'; }
+
+# Turns the bell grey again once the user is on its workspace, or after
+# rang_seconds.
+fade_rang() {
+  i=0
+  while [ "$i" -lt "$rang_seconds" ] && ! workspace_focused; do
+    sleep 1
+    i=$((i + 1))
+  done
+  hide_rang
+  show_bell
+  refresh_workspace "$workspace"
+}
 
 workspace_of() {
   "$herdr" pane get "$1" 2>/dev/null | sed -n 's/.*"workspace_id":"\([^"]*\)".*/\1/p'
@@ -49,6 +82,7 @@ if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
   kill "$pid" 2>/dev/null || true
   rm -f "$pidfile"
   hide_bell
+  hide_rang
   refresh_workspace "$workspace"
   exit 0
 fi
@@ -60,10 +94,12 @@ fi
 # the agent or pane goes away, because agent wait then fails. The workspace is
 # looked up before then, since a closed pane has none.
 (
-  trap 'rm -f "$pidfile"; hide_bell; refresh_workspace "$workspace"' EXIT
+  trap 'rm -f "$pidfile"; hide_bell; hide_rang; refresh_workspace "$workspace"' EXIT
   while :; do
     "$herdr" agent wait "$pane" --until working
     "$herdr" agent wait "$pane" --until idle --until done --until blocked
+    show_rang
+    fade_rang &
     $bell "$sound"
   done
 ) </dev/null >/dev/null 2>&1 &

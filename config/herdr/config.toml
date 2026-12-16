@@ -126,13 +126,15 @@ description = "label text in the pane to copy it, like tmux-fastcopy"
 [ui.sound]
 enabled = false
 
-# herdr's default first row, then the $bell token bell-pane.sh sets and the
+# herdr's default first row, then the bell that bell-pane.sh sets and the
 # session title (the terminal title minus the agent's spinner) in place of the agent name.
+# bell-pane.sh sets one of two tokens: $bell, a grey ♪, while the bell is on, and
+# $rang, a yellow ♪, for a while after it rings.
 [ui.sidebar.agents]
-rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$bell", fg = "#f9e2af", bold = true }, "terminal_title_stripped"]]
+rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$rang", fg = "#f9e2af", bold = true }, { token = "$bell", fg = "#9399b2" }, "terminal_title_stripped"]]
 
 # herdr's default workspace rows without git_status, which shows the ↑/↓
-# commits ahead of or behind the upstream branch, plus the $bell token
+# commits ahead of or behind the upstream branch, plus the bell that
 # bell-pane.sh sets while any pane in the workspace has its bell on.
 [ui.sidebar.spaces]
-rows = [[{ token = "$bell", fg = "#f9e2af", bold = true }, "state_icon", "workspace"], ["branch"]]
+rows = [[{ token = "$rang", fg = "#f9e2af", bold = true }, { token = "$bell", fg = "#9399b2" }, "state_icon", "workspace"], ["branch"]]
