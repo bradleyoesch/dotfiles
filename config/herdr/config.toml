@@ -72,7 +72,8 @@ description = "replace the pane with a fresh shell in the same folder"
 
 # Bell for one pane, toggled on and off: rings when its agent finishes or needs
 # input, and shows a bold yellow ♪ in the sidebar. herdr's own sound below can't be turned
-# on per pane or mid-session.
+# on per pane or mid-session. The bell plugin (plugins/bell) also rings once for
+# any agent that blocks on an approval or question, with the pane's bell on or off.
 [[keys.command]]
 key = "prefix+shift+b"
 type = "shell"

@@ -5,17 +5,28 @@
 # does the workspace's row while any of its panes has the bell on. The bell is
 # grey, and turns yellow when it rings, until the user switches to its
 # workspace or rang_seconds pass.
+# With --ring, it rings once, like a bell that's on, without turning the bell on.
+# The bell plugin (plugins/bell) runs that whenever an agent blocks. A pane whose
+# bell is on rings through its own loop instead, so --ring skips it.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
 # HERDR_BELL_CMD replaces afplay, e.g. for testing.
 set -eu
 herdr="${HERDR_BIN_PATH:-herdr}"
+ring_once=
+if [ "${1:-}" = --ring ]; then
+  ring_once=1
+  shift
+fi
 pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
 bell="${HERDR_BELL_CMD:-afplay}"
 sound=/System/Library/Sounds/Submarine.aiff
 rang_seconds=600
 state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
+# Holds the PID of the latest --ring for the pane. It isn't a .pid file, so
+# refresh_workspace doesn't take it for a bell that's on.
+ringfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').ring"
 mkdir -p "$state_dir"
 
 # The sidebar shows the token through "$bell" in [ui.sidebar.agents] and
@@ -38,10 +49,12 @@ hide_rang() {
   "$herdr" workspace report-metadata "$workspace" --source bell-rang --clear-token rang >/dev/null 2>&1 || true
 }
 
+bell_on() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+
 workspace_focused() { "$herdr" workspace get "$workspace" 2>/dev/null | grep -q '"focused":true'; }
 
-# Turns the bell grey again once the user is on its workspace, or after
-# rang_seconds.
+# Turns the bell grey again, or hides it when it's off, once the user is on its
+# workspace, or after rang_seconds.
 fade_rang() {
   i=0
   while [ "$i" -lt "$rang_seconds" ] && ! workspace_focused; do
@@ -49,7 +62,7 @@ fade_rang() {
     i=$((i + 1))
   done
   hide_rang
-  show_bell
+  if bell_on; then show_bell; fi
   refresh_workspace "$workspace"
 }
 
@@ -75,8 +88,24 @@ refresh_workspace() {
 
 workspace=$(workspace_of "$pane")
 
+# Ring once and fade, unless the pane's bell is on and rings by itself. A newer
+# ring for the pane stops the older one, so that it can't turn the bell off
+# early. The older one exits 0 then, so herdr's plugin log doesn't call it failed.
+if [ -n "$ring_once" ]; then
+  bell_on && exit 0
+  [ -n "$workspace" ] || exit 0
+  trap 'exit 0' TERM
+  [ -f "$ringfile" ] && kill "$(cat "$ringfile")" 2>/dev/null || true
+  echo $$ > "$ringfile"
+  show_rang
+  $bell "$sound" </dev/null >/dev/null 2>&1 &
+  fade_rang
+  [ "$(cat "$ringfile" 2>/dev/null)" != $$ ] || rm -f "$ringfile"
+  exit 0
+fi
+
 # Already watching this pane: stop.
-if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+if bell_on; then
   pid=$(cat "$pidfile")
   pkill -P "$pid" 2>/dev/null || true
   kill "$pid" 2>/dev/null || true

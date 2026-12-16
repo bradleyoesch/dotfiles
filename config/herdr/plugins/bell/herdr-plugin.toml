@@ -1,0 +1,12 @@
+id = "bell"
+name = "Bell"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Ring the bell whenever an agent in any workspace blocks on an approval or question"
+platforms = ["macos"]
+
+# herdr runs this for every agent status change in every pane, so nothing has
+# to keep running between events.
+[[events]]
+on = "pane.agent_status_changed"
+command = ["sh", "ring-blocked.sh"]
