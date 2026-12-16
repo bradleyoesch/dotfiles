@@ -4,13 +4,16 @@
 # finishes a turn or needs input, the agent's sidebar row shows a bell, and so
 # does the workspace's row while any of its panes has the bell on. The bell is
 # grey, and turns yellow when it rings, until the user switches to its
-# workspace or rang_seconds pass.
+# workspace in the terminal app or rang_seconds pass. It stays quiet, and grey,
+# while the user is already watching: the terminal app (iTerm by default) is the
+# front app and the pane's workspace is focused, in any of its tabs or panes.
 # With --ring, it rings once, like a bell that's on, without turning the bell on.
 # The bell plugin (plugins/bell) runs that whenever an agent blocks. A pane whose
 # bell is on rings through its own loop instead, so --ring skips it.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
-# HERDR_BELL_CMD replaces afplay, e.g. for testing.
+# HERDR_BELL_CMD replaces afplay, e.g. for testing. HERDR_BELL_TERMINAL is the
+# bundle ID of the terminal app that runs herdr.
 set -eu
 herdr="${HERDR_BIN_PATH:-herdr}"
 ring_once=
@@ -22,6 +25,7 @@ pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
 bell="${HERDR_BELL_CMD:-afplay}"
 sound=/System/Library/Sounds/Submarine.aiff
 rang_seconds=600
+terminal_app="${HERDR_BELL_TERMINAL:-com.googlecode.iterm2}"
 state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 # Holds the PID of the latest --ring for the pane. It isn't a .pid file, so
@@ -53,11 +57,18 @@ bell_on() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
 
 workspace_focused() { "$herdr" workspace get "$workspace" 2>/dev/null | grep -q '"focused":true'; }
 
-# Turns the bell grey again, or hides it when it's off, once the user is on its
-# workspace, or after rang_seconds.
+# lsappinfo needs no Accessibility or Automation permission, unlike osascript.
+terminal_front() { lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null | grep -q "\"$terminal_app\""; }
+
+# The user can see the pane's workspace: herdr shows it, and its terminal app is
+# in front of Chrome, editors, and the like.
+user_watching() { terminal_front && workspace_focused; }
+
+# Turns the bell grey again, or hides it when it's off, once the user is
+# watching its workspace, or after rang_seconds.
 fade_rang() {
   i=0
-  while [ "$i" -lt "$rang_seconds" ] && ! workspace_focused; do
+  while [ "$i" -lt "$rang_seconds" ] && ! user_watching; do
     sleep 1
     i=$((i + 1))
   done
@@ -94,6 +105,7 @@ workspace=$(workspace_of "$pane")
 if [ -n "$ring_once" ]; then
   bell_on && exit 0
   [ -n "$workspace" ] || exit 0
+  user_watching && exit 0
   trap 'exit 0' TERM
   [ -f "$ringfile" ] && kill "$(cat "$ringfile")" 2>/dev/null || true
   echo $$ > "$ringfile"
@@ -128,6 +140,7 @@ fi
   while :; do
     "$herdr" agent wait "$pane" --until working
     "$herdr" agent wait "$pane" --until idle --until done --until blocked
+    user_watching && continue
     show_rang
     # A new ring restarts the timer, so an older one can't turn the bell grey early.
     [ -z "$fade_pid" ] || kill "$fade_pid" 2>/dev/null || true
