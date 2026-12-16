@@ -13,7 +13,7 @@ herdr="${HERDR_BIN_PATH:-herdr}"
 pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
 bell="${HERDR_BELL_CMD:-afplay}"
 sound=/System/Library/Sounds/Submarine.aiff
-rang_seconds=30
+rang_seconds=600
 state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 mkdir -p "$state_dir"
@@ -95,11 +95,15 @@ fi
 # looked up before then, since a closed pane has none.
 (
   trap 'rm -f "$pidfile"; hide_bell; hide_rang; refresh_workspace "$workspace"' EXIT
+  fade_pid=
   while :; do
     "$herdr" agent wait "$pane" --until working
     "$herdr" agent wait "$pane" --until idle --until done --until blocked
     show_rang
+    # A new ring restarts the timer, so an older one can't turn the bell grey early.
+    [ -z "$fade_pid" ] || kill "$fade_pid" 2>/dev/null || true
     fade_rang &
+    fade_pid=$!
     $bell "$sound"
   done
 ) </dev/null >/dev/null 2>&1 &
