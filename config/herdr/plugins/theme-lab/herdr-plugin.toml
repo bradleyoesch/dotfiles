@@ -1,0 +1,26 @@
+id = "theme-lab"
+name = "Theme lab"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Edit theme colors in a browser preview of Herdr and save them to config.toml"
+platforms = ["macos", "linux"]
+
+# Bind it in config.toml:
+#   [[keys.command]]
+#   key = "prefix+t"
+#   type = "plugin_action"
+#   command = "theme-lab.open"
+[[actions]]
+id = "open"
+title = "Theme lab"
+contexts = ["global"]
+command = ["python3", "-I", "theme_lab.py", "open"]
+
+# Runs the editor's local web server for as long as the popup is open.
+[[panes]]
+id = "ui"
+title = "theme lab"
+placement = "popup"
+width = 64
+height = 12
+command = ["python3", "-I", "theme_lab.py", "ui"]

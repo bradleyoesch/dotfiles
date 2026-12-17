@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Herdr theme lab</title>
+<style>
+  :root { --ui-bg:#111214; --ui-card:#1a1b1e; --ui-line:#2a2c30; --ui-fg:#e6e6e6; --ui-mute:#8b8f96; --ui-hi:#e8912a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ui-bg); color:var(--ui-fg); font:13px/1.4 -apple-system, system-ui, sans-serif; display:grid; grid-template-columns: 380px 1fr; height:100vh; }
+  #controls { overflow-y:auto; border-right:1px solid var(--ui-line); padding:14px 14px 40px; }
+  #main { overflow:auto; padding:18px; display:flex; flex-direction:column; gap:14px; }
+  h1 { font-size:15px; margin:0 0 4px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--ui-mute); margin:18px 0 6px; }
+  .hint { color:var(--ui-mute); font-size:12px; margin:0 0 8px; }
+  select, input[type=text] { background:var(--ui-card); color:var(--ui-fg); border:1px solid var(--ui-line); border-radius:5px; padding:4px 6px; font:12px ui-monospace, monospace; }
+  .row { display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:center; margin:4px 0; }
+  .tok { display:grid; grid-template-columns: 28px 1fr 82px 22px 22px; gap:6px; align-items:center; padding:4px 6px; border-radius:6px; border:1px solid transparent; }
+  .tok:hover, .tok.sel { background:var(--ui-card); border-color:var(--ui-line); }
+  .tok.sel { border-color:var(--ui-hi); }
+  .tok.flash { animation: flash .9s; }
+  @keyframes flash { from { background:#e8912a55; } to { background:var(--ui-card); } }
+  .tok .name { font:12px ui-monospace, monospace; }
+  .tok .name b { font-weight:600; }
+  .tok .name.mod b::after { content:" •"; color:var(--ui-hi); }
+  .tok .desc { display:block; color:var(--ui-mute); font:11px -apple-system, system-ui, sans-serif; }
+  .tok input[type=color] { width:28px; height:22px; border:1px solid var(--ui-line); border-radius:4px; padding:0; background:none; cursor:pointer; }
+  .tok input[type=text] { width:82px; padding:3px 5px; }
+  .tok button, .btn { background:var(--ui-card); color:var(--ui-fg); border:1px solid var(--ui-line); border-radius:5px; cursor:pointer; font-size:12px; }
+  .tok button { width:22px; height:22px; padding:0; }
+  .tok button.on { border-color:var(--ui-hi); color:var(--ui-hi); }
+  .tok button:disabled { opacity:.25; cursor:default; }
+  .btn { padding:6px 10px; }
+  .btn.primary { background:var(--ui-hi); color:#111; border-color:var(--ui-hi); font-weight:600; }
+  .btn:hover { filter:brightness(1.15); }
+  .btn:disabled { opacity:.4; cursor:default; filter:none; }
+  .seg { display:inline-flex; border:1px solid var(--ui-line); border-radius:5px; overflow:hidden; }
+  .seg button { background:var(--ui-card); color:var(--ui-mute); border:0; padding:3px 8px; font-size:12px; cursor:pointer; }
+  .seg button.on { background:#2b2d31; color:var(--ui-fg); }
+  #screen-wrap { align-self:flex-start; border-radius:8px; padding:10px; background:#000; box-shadow:0 8px 30px #0008; }
+  #screen { font: 13px/17px "JetBrains Mono", "SF Mono", Menlo, monospace; white-space:pre; user-select:none; cursor:crosshair; }
+  #screen .r { display:flex; height:17px; }
+  #screen .c { display:inline-block; width:1ch; text-align:center; overflow:hidden; }
+  #screen .c.hl { outline:1px solid var(--ui-hi); outline-offset:-1px; }
+  #tip { position:fixed; pointer-events:none; background:#000d; color:#fff; font:11px ui-monospace, monospace; padding:4px 6px; border-radius:4px; display:none; z-index:9; white-space:pre; }
+  #out { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #toml { width:420px; height:200px; background:var(--ui-card); color:var(--ui-fg); border:1px solid var(--ui-line); border-radius:6px; font:12px/1.45 ui-monospace, monospace; padding:8px; resize:vertical; }
+  .actions { display:flex; flex-direction:column; gap:6px; min-width:220px; }
+  #status { font:12px ui-monospace, monospace; color:var(--ui-mute); white-space:pre-wrap; max-width:460px; }
+  #status.ok { color:#98c379; } #status.err { color:#e06c75; }
+</style>
+</head>
+<body>
+<aside id="controls">
+  <h1>Herdr theme lab</h1>
+  <p class="hint">Click anything in the preview to jump to its color. Hover a color row to outline where it is used.</p>
+
+  <h2>Base theme</h2>
+  <div class="row"><select id="base"></select><button class="btn" id="clear-custom" title="Drop every override">clear overrides</button></div>
+
+  <h2>Colors <span style="text-transform:none;letter-spacing:0">(• = differs from base)</span></h2>
+  <div id="tokens"></div>
+
+  <h2>Preview only (not saved)</h2>
+  <div class="row"><span>Mode</span><span class="seg" id="mode"></span></div>
+  <div class="row"><span>Popup</span><span class="seg" id="overlay"></span></div>
+  <div class="row"><span>Status icons</span><span class="seg" id="indicators"></span></div>
+  <div class="row"><span>Tab bar</span><span class="seg" id="tabpos"></span></div>
+  <div class="row"><span>Right status (ZOOM · clock)</span><span class="seg" id="rstatus"></span></div>
+  <div class="row"><span>Terminal background</span><input type="text" id="term-bg" size="9"></div>
+  <div class="row"><span>Terminal text</span><input type="text" id="term-fg" size="9"></div>
+</aside>
+
+<main id="main">
+  <div id="screen-wrap"><div id="screen"></div></div>
+  <div id="out">
+    <textarea id="toml" readonly></textarea>
+    <div class="actions">
+      <button class="btn" id="try" title="Write this theme to config.toml and reload the running Herdr">Try it in Herdr</button>
+      <button class="btn" id="undo" title="Put back the theme config.toml had when the lab opened">Undo tries</button>
+      <button class="btn" id="copy">Copy TOML</button>
+      <button class="btn primary" id="save" title="Write this theme to config.toml and close the lab">Save and close</button>
+      <button class="btn" id="close" title="Undo any tries and close the lab">Close without saving</button>
+      <div id="status"></div>
+    </div>
+  </div>
+</main>
+<div id="tip"></div>
+
+<script>
+const TOKENS = [
+  ["accent", "focused pane border, active tab, mode label, popup borders, selected rows"],
+  ["panel_bg", "tab bar, mode bar, popups, toasts; also text on accent fills"],
+  ["sidebar_bg", "sidebar fill (reset = terminal background)"],
+  ["active_row_bg", "focused space and agent rows"],
+  ["selection_bg", "Navigate-mode cursor row"],
+  ["surface0", "inactive tabs, text inputs, secondary buttons"],
+  ["surface1", "other copy-mode matches, dragged row"],
+  ["surface_dim", "sidebar edge │, section divider, scrollbar tracks"],
+  ["overlay0", "unfocused borders, section headers, muted text, mode hints"],
+  ["overlay1", "named tabs, + button, right status, scroll thumbs"],
+  ["text", "focused names, popup titles, menu rows"],
+  ["subtext0", "unfocused workspace names"],
+  ["mauve", "focused branch, RESIZE label, keys in keybind help"],
+  ["green", "idle state, ↑ ahead count, copied toast"],
+  ["yellow", "working state, config-error banner"],
+  ["red", "blocked state, ↓ behind count, destructive dialogs"],
+  ["teal", "done state"],
+  ["blue", "\"finished\" toast dot"],
+  ["peach", "not used anywhere by Herdr 0.9.5"],
+];
+const BG_TOKENS = new Set(["panel_bg", "sidebar_bg", "active_row_bg", "selection_bg", "surface0", "surface1", "surface_dim"]);
+const W = 112, H = 36, SW = 26;
+
+let palettes = {}, base = "one-dark", custom = {};
+const view = { mode: "none", overlay: "none", indicators: "symbols", tabpos: "bottom", rstatus: "off", termBg: "#171717", termFg: "#fafafa" };
+let selected = null;
+
+// ---------- palette resolution ----------
+const isReset = v => ["reset", "default", "none", "transparent"].includes(String(v).toLowerCase());
+const value = t => custom[t] ?? palettes[base][t];
+function resolve(t, kind) {
+  const v = value(t);
+  return isReset(v) ? (kind === "bg" ? view.termBg : view.termFg) : v;
+}
+function applyVars() {
+  const root = document.documentElement.style;
+  for (const [t] of TOKENS) {
+    root.setProperty(`--fg-${t}`, resolve(t, "fg"));
+    root.setProperty(`--bg-${t}`, resolve(t, "bg"));
+  }
+  // Text on accent fills uses panel_bg, or surface_dim when panel_bg is reset.
+  const contrast = isReset(value("panel_bg")) ? resolve("surface_dim", "bg") : value("panel_bg");
+  root.setProperty("--fg-contrast", contrast);
+  root.setProperty("--term-bg", view.termBg);
+  root.setProperty("--term-fg", view.termFg);
+}
+
+// ---------- cell buffer ----------
+let buf;
+const clear = () => { buf = Array.from({ length: H }, () => Array.from({ length: W }, () => ({ ch: " ", fg: "term", bg: "term", b: false }))); };
+function put(x, y, s, o = {}) {
+  [...s].forEach((ch, i) => {
+    const X = x + i;
+    if (X < 0 || X >= W || y < 0 || y >= H) return;
+    const c = buf[y][X];
+    c.ch = ch;
+    if (o.fg) c.fg = o.fg;
+    if (o.bg) c.bg = o.bg;
+    c.b = !!o.b;
+    c.note = o.note;
+  });
+}
+function fill(x, y, w, h, bg) {
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (buf[j]?.[i]) { buf[j][i].bg = bg; }
+}
+function box(x, y, w, h, fg, bg, title, titleFg) {
+  if (bg) { for (let j = y; j < y + h; j++) put(x, j, " ".repeat(w), { bg }); }
+  put(x, y, "┌" + "─".repeat(w - 2) + "┐", { fg, bg });
+  put(x, y + h - 1, "└" + "─".repeat(w - 2) + "┘", { fg, bg });
+  for (let j = y + 1; j < y + h - 1; j++) { put(x, j, "│", { fg, bg }); put(x + w - 1, j, "│", { fg, bg }); }
+  if (title) put(x + 1, y, ` ${title} `, { fg: titleFg || fg, bg, b: true });
+}
+
+// ---------- the mock Herdr screen ----------
+const STATE = {
+  blocked: { dot: "●", sym: "×", fg: "red" },
+  working: { dot: "●", sym: "◐", fg: "yellow" },
+  done: { dot: "●", sym: "✓", fg: "teal" },
+  idle: { dot: "○", sym: "○", fg: "green" },
+  unknown: { dot: "·", sym: "·", fg: "overlay0" },
+};
+const icon = st => ({ ch: view.indicators === "dots" ? STATE[st].dot : STATE[st].sym, fg: STATE[st].fg });
+const RANG = { fg: "lit:#f9e2af", note: "$rang: hardcoded #f9e2af in [ui.sidebar] rows, not a theme color" };
+const BELL = { fg: "lit:#9399b2", note: "$bell: hardcoded #9399b2 in [ui.sidebar] rows, not a theme color" };
+
+// Writes tokens left to right with Herdr's separators: " · " between values,
+// one space after the state icon.
+function tokens(x, y, parts, rowBg) {
+  let first = true, afterIcon = false;
+  for (const p of parts) {
+    if (!first) {
+      const sep = afterIcon ? " " : " · ";
+      put(x, y, sep, { fg: "overlay0", bg: rowBg });
+      x += sep.length;
+    }
+    put(x, y, p.s, { fg: p.fg, bg: rowBg, b: p.b, note: p.note });
+    x += [...p.s].length;
+    first = false;
+    afterIcon = !!p.icon;
+  }
+}
+
+function drawSidebar() {
+  const sbg = "sidebar_bg";
+  fill(0, 0, SW - 1, H, sbg);
+  for (let y = 0; y < H; y++) put(SW - 1, y, "│", { fg: "surface_dim", bg: sbg });
+
+  put(0, 0, " spaces", { fg: "overlay0", bg: sbg, b: true });
+  const spaces = [
+    { name: "dotfiles", branch: "main", st: "idle", focused: true },
+    { name: "agents", branch: "theme-lab", st: "working", bell: true },
+    { name: "api-server", branch: "main", st: "blocked", rang: true, group: true, cursor: true },
+    { child: true, branch: "fix-auth", st: "done" },
+    { name: "notes", branch: "main", st: "unknown" },
+  ];
+  let y = 2;
+  for (const s of spaces) {
+    const rows = s.child ? 1 : 2;
+    let rowBg = sbg;
+    if (s.focused) rowBg = "active_row_bg";
+    if (s.cursor && view.mode === "navigate") rowBg = isReset(value("selection_bg")) ? "active_row_bg" : "selection_bg";
+    fill(0, y, SW - 1, rows, rowBg);
+    const ic = icon(s.st);
+    if (s.child) {
+      put(1, y, "  └─ ", { fg: "overlay0", bg: rowBg });
+      tokens(6, y, [{ s: ic.ch, fg: ic.fg, icon: true }, { s: s.branch, fg: "subtext0" }], rowBg);
+    } else {
+      const parts = [];
+      if (s.rang) parts.push({ s: "♪", ...RANG, b: true });
+      if (s.bell) parts.push({ s: "♪", ...BELL });
+      parts.push({ s: ic.ch, fg: ic.fg, icon: true });
+      parts.push({ s: s.name, fg: s.focused ? "text" : "subtext0", b: !!s.focused });
+      tokens(1, y, parts, rowBg);
+      put(3, y + 1, s.branch, { fg: s.focused ? "mauve" : "overlay0", bg: rowBg });
+      if (s.group) put(SW - 3, y, "▾", { fg: "accent", bg: rowBg });
+    }
+    y += rows;
+  }
+  const split = 17;
+  put(0, split - 1, " new", { fg: "overlay0", bg: sbg });
+  put(SW - 6, split - 1, "menu", { fg: "overlay0", bg: sbg });
+
+  put(0, split, "─".repeat(SW - 1), { fg: "surface_dim", bg: sbg });
+  put(0, split + 1, " agents", { fg: "overlay0", bg: sbg, b: true });
+  put(SW - 9, split + 1, "grouped", { fg: "overlay0", bg: sbg });
+  const agents = [
+    { ws: "dotfiles", st: "idle", title: "Theme lab", focused: true },
+    { ws: "agents", tab: "review", st: "working", title: "Refactor sidebar", bell: true },
+    { ws: "api-server", st: "blocked", title: "Run the test suite?", rang: true },
+    { ws: "fix-auth", st: "done", title: "Fix token refresh" },
+    { ws: "notes", st: "unknown", title: "zsh" },
+  ];
+  y = split + 3;
+  for (const a of agents) {
+    const rowBg = a.focused ? "active_row_bg" : sbg;
+    fill(0, y, SW - 1, 2, rowBg);
+    const ic = icon(a.st);
+    const parts = [{ s: ic.ch, fg: ic.fg, icon: true }, { s: a.ws, fg: a.focused ? "text" : "subtext0", b: true }];
+    if (a.tab) parts.push({ s: a.tab, fg: "overlay0" });
+    tokens(1, y, parts, rowBg);
+    const second = [];
+    if (a.rang) second.push({ s: "♪", ...RANG, b: true });
+    if (a.bell) second.push({ s: "♪", ...BELL });
+    second.push({ s: a.title, fg: "overlay0" });
+    tokens(3, y + 1, second, rowBg);
+    y += 2;
+  }
+  put(SW - 3, H - 1, "«", { fg: "overlay0", bg: sbg });
+}
+
+const CLAUDE_LINES = [
+  ["> make the sidebar easier to scan", "term"],
+  ["", "term"],
+  ["⏺ I'll look at how the sidebar renders theme rows.", "term"],
+  ["", "term"],
+  ["⏺ Read(src/ui/sidebar.rs)", "term"],
+  ["  ⎿  Read 812 lines", "dim"],
+  ["", "term"],
+  ["⏺ Update(config/herdr/config.toml)", "term"],
+  ["  ⎿  Updated with 4 additions", "dim"],
+  ["      143  [theme]", "dim"],
+  ["      144  name = \"one-dark\"", "dim"],
+  ["", "term"],
+  ["⏺ The theme now uses a custom accent and a", "term"],
+  ["  darker sidebar. Reload with prefix+shift+r.", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["", "term"],
+  ["────────────────────────────────────────────", "dim"],
+  ["> ", "term"],
+  ["────────────────────────────────────────────", "dim"],
+  ["  ⏵⏵ auto mode on", "dim"],
+];
+const TERM_NOTE = "terminal content: your terminal and the app inside the pane pick these colors, not Herdr";
+function textLine(x, y, s, kind, maxW) {
+  put(x, y, s.slice(0, maxW), { fg: kind === "dim" ? "lit:#7d7d7d" : "term", note: TERM_NOTE });
+}
+
+function pane(x, y, w, h, title, focused, lines, scroll) {
+  const bfg = focused ? "accent" : "overlay0";
+  box(x, y, w, h, bfg, null, title, bfg);
+  lines.forEach((l, i) => { if (i < h - 2) textLine(x + 2, y + 1 + i, l[0], l[1], w - 5); });
+  if (scroll) {
+    const sx = x + w - 2;
+    for (let j = y + 1; j < y + h - 1; j++) put(sx, j, "▕", { fg: focused ? "overlay0" : "surface_dim" });
+    for (let j = y + 1 + scroll[0]; j < y + 1 + scroll[0] + scroll[1]; j++) put(sx, j, focused ? "▐" : "▕", { fg: focused ? "overlay1" : "overlay0" });
+  }
+}
+
+function drawPanes(top, bottom) {
+  const PX = SW, PW = W - SW, h = bottom - top + 1;
+  const lw = 58;
+  pane(PX, top, lw, h, "claude", true, CLAUDE_LINES, [6, 9]);
+  const rh = Math.floor(h / 2);
+  pane(PX + lw, top, PW - lw, rh, "zsh", false, [
+    ["~/dotfiles main", "dim"], ["❯ herdr config check", "term"], ["config: ok", "term"],
+    ["❯ git status --short", "term"], [" M config/herdr/config.toml", "term"], ["❯ ", "term"],
+  ], null);
+  pane(PX + lw, top + rh, PW - lw, h - rh, "logs", false, [
+    ["12:04:11 reload-config ok", "dim"], ["12:04:12 theme one-dark", "dim"],
+    ["12:05:40 agent blocked", "dim"], ["12:06:02 agent done", "dim"],
+  ], [2, 4]);
+
+  if (view.mode === "copy") {
+    // Current match on accent, other matches on surface1.
+    const matches = [];
+    for (let y = top; y <= bottom; y++) {
+      const row = buf[y].slice(PX, PX + lw).map(c => c.ch).join("");
+      let i = -1;
+      while ((i = row.indexOf("theme", i + 1)) !== -1) matches.push([PX + i, y]);
+    }
+    matches.forEach(([x, y], n) => {
+      for (let k = 0; k < 5; k++) {
+        const c = buf[y][x + k];
+        if (n === 1) { c.bg = "accent"; c.fg = "contrast"; } else { c.bg = "surface1"; }
+        c.note = n === 1 ? "copy-mode current match" : "copy-mode other match";
+      }
+    });
+  }
+}
+
+function drawTabs(y) {
+  const PX = SW;
+  fill(PX, y, W - PX, 1, "panel_bg");
+  put(PX, y, " ".repeat(W - PX), { bg: "panel_bg" });
+  let x = PX;
+  const tabs = [
+    { label: "claude", active: true },
+    { label: "zsh", auto: true },
+    { label: "review" },
+  ];
+  for (const t of tabs) {
+    const label = t.label;
+    const w = Math.max(8, label.length + 4);
+    const pad = Math.floor((w - label.length) / 2);
+    const s = " ".repeat(pad) + label + " ".repeat(w - pad - label.length);
+    if (t.active) put(x, y, s, { fg: "contrast", bg: "accent", b: true, note: "active tab" });
+    else put(x, y, s, { fg: t.auto ? "overlay0" : "overlay1", bg: "surface0", note: t.auto ? "auto-named tab" : "custom-named tab" });
+    x += w + 1;
+  }
+  put(x, y, " + ", { fg: "overlay1", bg: "panel_bg" });
+  if (view.rstatus === "on") {
+    const clock = "14:32";
+    let rx = W - clock.length - 1;
+    put(rx, y, clock, { fg: "overlay1", bg: "panel_bg" });
+    rx -= 3; put(rx, y, " · ", { fg: "overlay0", bg: "panel_bg" });
+    rx -= 6; put(rx, y, " ZOOM ", { fg: "contrast", bg: "accent", b: true });
+  }
+}
+
+const MODES = {
+  prefix: { label: " PREFIX ", bg: "accent", hints: [["esc", "cancel"], ["ctrl+space", "send prefix"], ["w", "workspace nav"], ["?", "keybinds"]] },
+  navigate: { label: " NAVIGATE ", bg: "accent", hints: [["↑/↓", "move"], ["enter", "open"], ["esc", "close"]] },
+  copy: { label: " COPY ", bg: "accent", hints: [["/", "search"], ["n", "next"], ["y", "yank"], ["esc", "exit"]] },
+  resize: { label: " RESIZE ", bg: "mauve", hints: [["h/j/k/l", "resize"], ["esc", "done"]] },
+};
+function drawModeBar(y) {
+  const m = MODES[view.mode];
+  put(SW, y, " ".repeat(W - SW), { fg: "overlay0", bg: "panel_bg" });
+  put(SW, y, m.label, { fg: "contrast", bg: m.bg, b: true });
+  let x = SW + m.label.length + 2;
+  for (const [k, d] of m.hints) {
+    put(x, y, k, { fg: "accent", bg: "panel_bg", b: true }); x += [...k].length + 1;
+    put(x, y, d, { fg: "overlay0", bg: "panel_bg" }); x += d.length + 2;
+  }
+}
+
+function drawOverlay() {
+  const o = view.overlay;
+  if (o === "help") {
+    const w = 50, h = 19, x = SW + Math.floor((W - SW - w) / 2), y = 6;
+    box(x, y, w, h, "accent", "panel_bg");
+    put(x + 2, y + 1, "keybinds", { fg: "text", bg: "panel_bg", b: true });
+    const groups = [["panes", [["v", "split side by side"], ["minus", "split stacked"], ["z", "zoom pane"], ["x", "close pane"]]],
+                    ["tabs", [["c", "new tab"], ["ctrl+n", "next tab"], ["comma", "rename tab"]]],
+                    ["workspaces", [["n / p", "next / previous"], ["1..9", "jump to workspace"]]]];
+    let r = y + 3;
+    for (const [g, rows] of groups) {
+      put(x + 2, r++, g, { fg: "accent", bg: "panel_bg", b: true });
+      for (const [k, l] of rows) { put(x + 4, r, k, { fg: "mauve", bg: "panel_bg", b: true }); put(x + 16, r, l, { fg: "text", bg: "panel_bg" }); r++; }
+    }
+    put(x + 2, y + h - 2, " esc close ", { fg: "contrast", bg: "accent", b: true });
+    put(x + 15, y + h - 2, "type to filter", { fg: "overlay0", bg: "panel_bg" });
+    for (let j = y + 3; j < y + h - 3; j++) put(x + w - 2, j, j < y + 8 ? "▐" : "▕", { fg: j < y + 8 ? "overlay1" : "overlay0", bg: "panel_bg" });
+  } else if (o === "settings") {
+    const w = 56, h = 17, x = SW + Math.floor((W - SW - w) / 2), y = 6;
+    box(x, y, w, h, "accent", "panel_bg");
+    put(x + 2, y + 1, " settings", { fg: "text", bg: "panel_bg", b: true });
+    let tx = x + 2;
+    for (const [t, on] of [["theme", true], ["sidebar", false], ["sound", false], ["integrations", false]]) {
+      put(tx, y + 3, ` ${t} `, on ? { fg: "contrast", bg: "accent", b: true } : { fg: "overlay1", bg: "panel_bg" });
+      tx += t.length + 3;
+    }
+    put(x + 2, y + 4, "─".repeat(w - 4), { fg: "surface0", bg: "panel_bg" });
+    put(x + 2, y + 5, " filter: dark".padEnd(w - 4), { fg: "text", bg: "surface0" });
+    const names = ["catppuccin", "tokyo-night", "dracula", "one-dark", "kanagawa", "rose-pine"];
+    names.forEach((n, i) => {
+      const sel = n === base;
+      const s = ((sel ? "▸ " : "  ") + n + (sel ? "  ✓" : "")).padEnd(w - 4);
+      put(x + 2, y + 7 + i, s, sel ? { fg: "contrast", bg: "accent", b: true } : { fg: "text", bg: "panel_bg" });
+    });
+    put(x + 2, y + h - 2, " enter select ", { fg: "contrast", bg: "accent", b: true });
+    put(x + 17, y + h - 2, " esc cancel ", { fg: "text", bg: "surface0" });
+  } else if (o === "confirm") {
+    const w = 44, h = 8, x = SW + Math.floor((W - SW - w) / 2), y = 12;
+    box(x, y, w, h, "red", "panel_bg");
+    put(x + 2, y + 1, "close workspace?", { fg: "red", bg: "panel_bg", b: true });
+    put(x + 2, y + 3, "api-server has 3 panes and 1 agent.", { fg: "text", bg: "panel_bg" });
+    put(x + 2, y + 5, " enter close ", { fg: "contrast", bg: "red", b: true });
+    put(x + 16, y + 5, " esc cancel ", { fg: "text", bg: "surface0" });
+  } else if (o === "toasts") {
+    const w = 34, x = W - w - 1;
+    const cards = [
+      { border: "overlay0", dot: "blue", title: "Agent finished", body: "fix-auth · Fix token refresh" },
+      { border: "overlay0", dot: "red", title: "Needs your input", body: "api-server · Run the tests?" },
+      { border: "green", dot: "green", title: "Copied to clipboard", body: "" },
+    ];
+    let y = H - 2 - cards.length * 4;
+    for (const c of cards) {
+      box(x, y, w, 4, c.border, "panel_bg");
+      put(x + 1, y + 1, "●", { fg: c.dot, bg: "panel_bg" });
+      put(x + 3, y + 1, c.title, { fg: c.border === "green" ? "green" : "text", bg: "panel_bg", b: true });
+      if (c.body) put(x + 3, y + 2, c.body, { fg: "overlay0", bg: "panel_bg" });
+      y += 4;
+    }
+  }
+}
+
+function draw() {
+  clear();
+  drawSidebar();
+  const tabsTop = view.tabpos === "top";
+  const tabY = tabsTop ? 0 : H - 1;
+  drawPanes(tabsTop ? 1 : 0, tabsTop ? H - 1 : H - 2);
+  drawTabs(tabY);
+  if (view.mode !== "none") drawModeBar(tabsTop ? H - 1 : H - 1);
+  drawOverlay();
+  render();
+}
+
+// ---------- rendering ----------
+const cssColor = (t, kind) => t === "term" ? `var(--term-${kind})` : t.startsWith("lit:") ? t.slice(4) : t === "contrast" ? "var(--fg-contrast)" : `var(--${kind}-${t})`;
+function render() {
+  const screen = document.getElementById("screen");
+  const html = [];
+  for (let y = 0; y < H; y++) {
+    html.push('<div class="r">');
+    for (let x = 0; x < W; x++) {
+      const c = buf[y][x];
+      const ch = c.ch === "<" ? "&lt;" : c.ch === "&" ? "&amp;" : c.ch;
+      html.push(`<span class="c" data-x="${x}" data-y="${y}" data-fg="${c.fg}" data-bg="${c.bg}" style="color:${cssColor(c.fg, "fg")};background:${cssColor(c.bg, "bg")}${c.b ? ";font-weight:700" : ""}">${ch}</span>`);
+    }
+    html.push("</div>");
+  }
+  screen.innerHTML = html.join("");
+}
+
+// ---------- token controls ----------
+function buildTokenRows() {
+  const el = document.getElementById("tokens");
+  el.innerHTML = "";
+  for (const [t, desc] of TOKENS) {
+    const row = document.createElement("div");
+    row.className = "tok";
+    row.dataset.token = t;
+    row.innerHTML = `
+      <input type="color" title="pick a color">
+      <span class="name"><b>${t}</b><span class="desc">${desc}</span></span>
+      <input type="text" spellcheck="false">
+      <button class="reset" title="reset: use the terminal's own color">∅</button>
+      <button class="undo" title="back to the base theme's value">↺</button>`;
+    const [picker, , hex] = [row.querySelector("input[type=color]"), null, row.querySelector("input[type=text]")];
+    picker.addEventListener("input", () => setToken(t, picker.value));
+    hex.addEventListener("change", () => {
+      const v = hex.value.trim();
+      if (/^#?[0-9a-f]{6}$/i.test(v)) setToken(t, v.startsWith("#") ? v : "#" + v);
+      else if (isReset(v)) setToken(t, "reset");
+      else syncRow(t);
+    });
+    row.querySelector(".reset").addEventListener("click", () => setToken(t, isReset(value(t)) ? resolve(t, "bg") : "reset"));
+    row.querySelector(".undo").addEventListener("click", () => { delete custom[t]; changed(); });
+    row.addEventListener("mouseenter", () => highlight(t));
+    row.addEventListener("mouseleave", () => highlight(null));
+    el.appendChild(row);
+  }
+}
+function setToken(t, v) {
+  if (String(v).toLowerCase() === String(palettes[base][t]).toLowerCase()) delete custom[t];
+  else custom[t] = v.toLowerCase();
+  changed();
+}
+function syncRow(t) {
+  const row = document.querySelector(`.tok[data-token="${t}"]`);
+  const v = value(t), reset = isReset(v);
+  row.querySelector("input[type=color]").value = resolve(t, BG_TOKENS.has(t) ? "bg" : "fg");
+  row.querySelector("input[type=text]").value = reset ? "reset" : v;
+  row.querySelector(".reset").classList.toggle("on", reset);
+  row.querySelector(".undo").disabled = !(t in custom);
+  row.querySelector(".name").classList.toggle("mod", t in custom);
+}
+function highlight(t) {
+  document.querySelectorAll("#screen .c.hl").forEach(c => c.classList.remove("hl"));
+  if (!t) return;
+  document.querySelectorAll(`#screen .c[data-fg="${t}"], #screen .c[data-bg="${t}"]`).forEach(c => c.classList.add("hl"));
+  if (t === "panel_bg" || t === "surface_dim") document.querySelectorAll('#screen .c[data-fg="contrast"]').forEach(c => c.classList.add("hl"));
+}
+function selectToken(t) {
+  document.querySelectorAll(".tok").forEach(r => r.classList.toggle("sel", r.dataset.token === t));
+  const row = document.querySelector(`.tok[data-token="${t}"]`);
+  row.scrollIntoView({ block: "center", behavior: "smooth" });
+  row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+  selected = t;
+}
+
+// ---------- output ----------
+function toml() {
+  const lines = ["[theme]", `name = "${base}"`, "auto_switch = false"];
+  const keys = TOKENS.map(([t]) => t).filter(t => t in custom);
+  if (keys.length) { lines.push("", "[theme.custom]"); for (const t of keys) lines.push(`${t} = "${custom[t]}"`); }
+  return lines.join("\n") + "\n";
+}
+function changed() {
+  applyVars();
+  TOKENS.forEach(([t]) => syncRow(t));
+  document.getElementById("toml").value = toml();
+  const { termBg, termFg, ...prefs } = view;
+  localStorage.setItem("herdr-theme-lab-view", JSON.stringify(prefs));
+  draw();
+}
+async function post(path) {
+  const status = document.getElementById("status");
+  status.className = ""; status.textContent = "…";
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: base, custom }) });
+    const j = await r.json();
+    status.className = j.ok ? "ok" : "err";
+    status.textContent = j.message;
+    // The lab has stopped after a save or close, so nothing else can reach it.
+    if (j.ok && ["/api/save", "/api/close"].includes(path)) document.querySelectorAll(".actions button:not(#copy)").forEach(b => { b.disabled = true; });
+  } catch (e) { status.className = "err"; status.textContent = "server not reachable: " + e; }
+}
+
+// ---------- preview-only switches ----------
+function seg(id, key, options) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  for (const [v, label] of options) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.classList.toggle("on", view[key] === v);
+    b.addEventListener("click", () => { view[key] = v; el.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); changed(); });
+    el.appendChild(b);
+  }
+}
+
+// ---------- tooltips and click-to-select ----------
+function cellInfo(c) {
+  const fg = c.dataset.fg, bg = c.dataset.bg;
+  const x = +c.dataset.x, y = +c.dataset.y;
+  const note = buf[y][x].note;
+  const name = t => t === "term" ? "terminal" : t === "contrast" ? (isReset(value("panel_bg")) ? "surface_dim (contrast)" : "panel_bg (contrast)") : t.startsWith("lit:") ? t.slice(4) : t;
+  return { fg, bg, text: `fg: ${name(fg)}\nbg: ${name(bg)}${note ? "\n" + note : ""}` };
+}
+function setupScreenEvents() {
+  const screen = document.getElementById("screen"), tip = document.getElementById("tip");
+  screen.addEventListener("mousemove", e => {
+    const c = e.target.closest(".c"); if (!c) return;
+    tip.textContent = cellInfo(c).text;
+    tip.style.display = "block";
+    tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px";
+  });
+  screen.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  screen.addEventListener("click", e => {
+    const c = e.target.closest(".c"); if (!c) return;
+    let { fg, bg } = cellInfo(c);
+    if (fg === "contrast") fg = isReset(value("panel_bg")) ? "surface_dim" : "panel_bg";
+    const isTok = t => TOKENS.some(([k]) => k === t);
+    // A blank cell or one painted with a theme background selects the background.
+    const pick = c.textContent.trim() === "" ? (isTok(bg) ? bg : null) : (isTok(fg) ? fg : isTok(bg) ? bg : null);
+    if (pick) selectToken(pick);
+  });
+}
+
+// ---------- boot ----------
+(async function init() {
+  const r = await fetch("/api/init");
+  const data = await r.json();
+  palettes = data.palettes;
+  base = data.current.name in palettes ? data.current.name : "one-dark";
+  custom = { ...data.current.custom };
+  view.termBg = data.terminal.bg; view.termFg = data.terminal.fg;
+  Object.assign(view, JSON.parse(localStorage.getItem("herdr-theme-lab-view") || "{}"));
+
+  const sel = document.getElementById("base");
+  sel.innerHTML = Object.keys(palettes).map(n => `<option ${n === base ? "selected" : ""}>${n}</option>`).join("");
+  sel.addEventListener("change", () => {
+    base = sel.value;
+    for (const t of Object.keys(custom)) if (String(custom[t]).toLowerCase() === String(palettes[base][t]).toLowerCase()) delete custom[t];
+    changed();
+  });
+  document.getElementById("clear-custom").addEventListener("click", () => { custom = {}; changed(); });
+
+  buildTokenRows();
+  seg("mode", "mode", [["none", "none"], ["prefix", "prefix"], ["navigate", "navigate"], ["copy", "copy"], ["resize", "resize"]]);
+  seg("overlay", "overlay", [["none", "none"], ["help", "keys"], ["settings", "settings"], ["confirm", "confirm"], ["toasts", "toasts"]]);
+  seg("indicators", "indicators", [["symbols", "symbols"], ["dots", "dots"]]);
+  seg("tabpos", "tabpos", [["bottom", "bottom"], ["top", "top"]]);
+  seg("rstatus", "rstatus", [["off", "off"], ["on", "on"]]);
+  for (const [id, key] of [["term-bg", "termBg"], ["term-fg", "termFg"]]) {
+    const el = document.getElementById(id);
+    el.value = view[key];
+    el.addEventListener("change", () => { if (/^#[0-9a-f]{6}$/i.test(el.value)) { view[key] = el.value; changed(); } });
+  }
+  for (const id of ["try", "undo", "save", "close"]) document.getElementById(id).addEventListener("click", () => post(`/api/${id}`));
+  document.getElementById("copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(toml());
+    const s = document.getElementById("status"); s.className = "ok"; s.textContent = "TOML copied";
+  });
+  setupScreenEvents();
+  changed();
+})();
+</script>
+</body>
+</html>

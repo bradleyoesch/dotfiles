@@ -124,6 +124,13 @@ type = "plugin_action"
 command = "fastcopy.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
 
+# Edit [theme] colors in a browser preview of herdr. See plugins/theme-lab.
+[[keys.command]]
+key = "prefix+t"
+type = "plugin_action"
+command = "theme-lab.open"
+description = "edit theme colors in the browser"
+
 [ui.sound]
 enabled = false
 
