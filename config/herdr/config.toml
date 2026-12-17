@@ -52,8 +52,8 @@ prompt_new_tab_name = false
 # tmux-style: tab row at the bottom, hidden when a workspace has one tab
 tab_bar_position = "bottom"
 hide_tab_bar_when_single_tab = true
-# Distinct icons for blocked, working, done, and idle instead of colored dots
-status_indicators = "symbols"
+# Colored dots for blocked, working, done, and idle instead of distinct icons
+status_indicators = "dots"
 
 # tmux: bind \' ... "/clear" in Claude/Codex, C-u C-l elsewhere
 [[keys.command]]
