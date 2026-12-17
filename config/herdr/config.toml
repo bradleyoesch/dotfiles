@@ -139,3 +139,20 @@ rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$rang", fg = 
 # bell-pane.sh sets while any pane in the workspace has its bell on.
 [ui.sidebar.spaces]
 rows = [[{ token = "$rang", fg = "#f9e2af", bold = true }, { token = "$bell", fg = "#9399b2" }, "state_icon", "workspace"], ["branch"]]
+
+[theme]
+name = "one-dark"
+auto_switch = false
+
+[theme.custom]
+accent = "#64aae3"
+panel_bg = "#313640"
+active_row_bg = "#1b334b"
+selection_bg = "#313640"
+overlay0 = "#788191"
+mauve = "#64aae3"
+green = "#788191"
+yellow = "#d4c58c"
+red = "#d36f77"
+blue = "#64aae3"
+teal = "#6fc388"
