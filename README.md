@@ -225,6 +225,90 @@ Settings load automatically, `bin/setup` runs the import. To capture changes you
 
 * `./config/vlc/sync.sh export`
 
+## Colors
+
+Three settings color the terminal: the iTerm2 profile, the Herdr theme, and the
+Claude Code theme. Each lives in its own file, and none of them reads the
+others. To change a color everywhere, change it in each place the table below
+lists.
+
+How the colors reach the screen:
+
+* The iTerm2 profile sets the background, the text color, and the 16 ANSI colors.
+* Herdr asks iTerm2 for those colors and passes them to the programs in its panes.
+  * Herdr asks again only when a client attaches or the window resizes.
+* The Herdr theme colors only Herdr's own sidebar, tab bar, pane borders, and popups.
+* The Claude Code theme sets its own colors and ignores the ANSI colors.
+  * Its base preset, `dark`, has fixed colors for everything the theme doesn't set.
+
+The current palette is One Dark with these changes:
+
+| Color | Hex | Herdr `[theme.custom]` | Claude `overrides` | Elsewhere |
+|---|---|---|---|---|
+| Blue | `#64aae3` | `accent`, `mauve`, `blue` | `planMode`, `permission`, `suggestion`, `remember`, `autoAccept`, `merged`, and the shimmer pairs | iTerm2 bright blue (ANSI 12) |
+| Grey | `#788191` | `overlay0`, `green` | `claude`, `claudeShimmer`, `inactive`, `promptBorder` | |
+| Text | `#abb2bf` | One Dark's own `text` | `text` | |
+| Yellow | `#d4c58c` | `yellow` | `warning` | `$rang` in Herdr's `[ui.sidebar]` rows |
+| Red | `#d36f77` | `red` | `error` | |
+| Green | `#6fc388` | `teal` | `success` | |
+| Panel | `#313640` | `panel_bg`, `selection_bg` | `userMessageBackground` | |
+
+### Herdr
+
+The theme is the `[theme]` and `[theme.custom]` tables in
+[`config/herdr/config.toml`](config/herdr/config.toml). `name` picks a built-in
+theme, and `[theme.custom]` overrides its colors.
+
+To change it, either:
+
+* press `prefix+t` to open the theme lab plugin
+  ([`config/herdr/plugins/theme-lab`](config/herdr/plugins/theme-lab)). It
+  previews Herdr in the browser, can try a theme in the running Herdr, and
+  saves to `config.toml`. Closing without saving undoes what it tried, or
+* edit `config.toml`, then run `herdr server reload-config` (`prefix+shift+r`).
+
+Colors in the `[ui.sidebar]` rows must be hex values, so they can't name a theme
+color:
+
+* `$bell` sets no color, so it uses the row's muted theme color.
+* `$rang` copies the theme's yellow. Update it when you change `yellow`.
+
+### iTerm2
+
+The colors are the `Ansi 0 Color` to `Ansi 15 Color`, `Background Color`, and
+`Foreground Color` entries of the `Bradley` profile in
+[`config/iterm2/com.googlecode.iterm2.plist`](config/iterm2/com.googlecode.iterm2.plist).
+The profile doesn't use the `monokai-bradley` color preset in the same file or
+[`config/iterm2/monokai-bradley.itermcolors`](config/iterm2/monokai-bradley.itermcolors).
+
+To change a color, either:
+
+* change it in `Settings > Profiles > Bradley > Colors`, which applies right
+  away, then save it to the folder with `Settings > General > Settings > Save Now`, or
+* edit the plist, then quit and reopen iTerm2. If iTerm2 asks to save settings
+  when it quits, say no, or it writes the old value back.
+
+Resize the window or reattach Herdr afterward so Herdr picks up the new colors.
+
+### Claude Code
+
+The theme is `~/.agents/claude/themes/herdr-one-dark.json`, in the `~/.agents`
+repo, which links `~/.claude/themes` to that folder. Pick it with `/theme`.
+
+* Claude Code reloads the file when it changes. Text it already printed keeps
+  its old colors.
+* The theme sets the six `diff*` colors. They are the green and red above,
+  mixed into the `#171717` terminal background.
+* The color names are in the
+  [color token reference](https://code.claude.com/docs/en/terminal-config.md).
+  The `/theme` editor (`Ctrl+E` on a custom theme) previews each one.
+* Inline code ignores the theme file because of a Claude Code bug
+  ([#73837](https://github.com/anthropics/claude-code/issues/73837)). It uses
+  the base preset's `permission` color, which for `dark` is lavender `#b1b9f9`.
+  * With the `dark-ansi` base, inline code uses iTerm2's bright blue (ANSI 12)
+    instead. Every other color the theme doesn't set then also comes from
+    iTerm2's ANSI colors.
+
 ## Work
 
 This repo doesn't track work config. Carry these over from the old machine by
