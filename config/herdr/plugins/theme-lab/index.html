@@ -170,8 +170,12 @@ const STATE = {
   unknown: { dot: "·", sym: "·", fg: "overlay0" },
 };
 const icon = st => ({ ch: view.indicators === "dots" ? STATE[st].dot : STATE[st].sym, fg: STATE[st].fg });
-const RANG = { fg: "lit:#f9e2af", note: "$rang: hardcoded #f9e2af in [ui.sidebar] rows, not a theme color" };
-const BELL = { fg: "lit:#9399b2", note: "$bell: hardcoded #9399b2 in [ui.sidebar] rows, not a theme color" };
+// The bell tokens from config.toml's [ui.sidebar] rows. Row colors must be hex,
+// so $rang is a fixed copy of the theme's yellow; $bell has no fg, so it takes
+// the row's muted color: overlay1 in space rows, overlay0 in agent rows.
+const RANG = { fg: "lit:#d4c58c", note: "$rang: fixed #d4c58c in [ui.sidebar] rows; does not follow the theme" };
+const SPACE_BELL = { fg: "overlay1", note: "$bell: no fg, so the space row's muted color" };
+const AGENT_BELL = { fg: "overlay0", note: "$bell: no fg, so the agent row's muted color" };
 
 // Writes tokens left to right with Herdr's separators: " · " between values,
 // one space after the state icon.
@@ -217,7 +221,7 @@ function drawSidebar() {
     } else {
       const parts = [];
       if (s.rang) parts.push({ s: "♪", ...RANG, b: true });
-      if (s.bell) parts.push({ s: "♪", ...BELL });
+      if (s.bell) parts.push({ s: "♪", ...SPACE_BELL });
       parts.push({ s: ic.ch, fg: ic.fg, icon: true });
       parts.push({ s: s.name, fg: s.focused ? "text" : "subtext0", b: !!s.focused });
       tokens(1, y, parts, rowBg);
@@ -250,7 +254,7 @@ function drawSidebar() {
     tokens(1, y, parts, rowBg);
     const second = [];
     if (a.rang) second.push({ s: "♪", ...RANG, b: true });
-    if (a.bell) second.push({ s: "♪", ...BELL });
+    if (a.bell) second.push({ s: "♪", ...AGENT_BELL });
     second.push({ s: a.title, fg: "overlay0" });
     tokens(3, y + 1, second, rowBg);
     y += 2;
