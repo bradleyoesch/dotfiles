@@ -66,7 +66,7 @@ DEFAULT_REGEXES = {
     "uuid": r"\b(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
     "isodate": r"\d{4}-\d{2}-\d{2}",
 }
-DEFAULT_ALPHABET = "asdfghjklqwertyuiopzxcvbnm"  # tmux-fastcopy uses a to z
+DEFAULT_ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 
 # tmux-fastcopy's colors, as SGR parameters.
 STYLE_NORMAL = "0"
@@ -108,7 +108,7 @@ def load_config(path):
     alphabet = data.get("alphabet") or DEFAULT_ALPHABET
     if len(alphabet) < 2 or len(set(alphabet)) != len(alphabet):
         raise ValueError(f"alphabet needs at least two unique letters: {alphabet!r}")
-    order = data.get("order", "bottom-up")
+    order = data.get("order", "alphabetical")
     if order not in ORDERS:
         raise ValueError(f"order must be one of {', '.join(ORDERS)}: {order!r}")
     return {
@@ -347,7 +347,7 @@ class Hint:
 ORDERS = ("top-down", "bottom-up", "alphabetical")
 
 
-def generate_hints(alphabet, text, matches, order="bottom-up"):
+def generate_hints(alphabet, text, matches, order="alphabetical"):
     """One hint per unique matched text, so repeats share a label.
 
     "alphabetical" is tmux-fastcopy's order: sort the texts, then give the

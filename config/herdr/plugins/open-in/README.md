@@ -61,8 +61,8 @@ editor = "zed"                 # zed | sublime (subl) | vscode (code) | cursor
 input = ["mouse"]              # "keys", "mouse", or both
 mark_color = "bright-green"    # unset by default: paths keep their own color
 mark_decoration = "underline"  # underline | invert | none
-alphabet = "asdfghjklqwertyuiopzxcvbnm"
-order = "bottom-up"            # top-down | bottom-up | alphabetical
+alphabet = "abcdefghijklmnopqrstuvwxyz"
+order = "alphabetical"         # top-down | bottom-up | alphabetical
 ```
 
 | Setting | Meaning |

@@ -8,5 +8,5 @@
 input = ["keys", "mouse"]        # "keys", "mouse", or both. Letters show over paths exactly when "keys" is listed.
 # mark_color = "bright-green"    # unset: paths keep their own color. A name, light-green, 0-255, or "#rrggbb"
 mark_decoration = "underline"    # underline | invert | none
-alphabet = "abcdefghijklmnopqrstuvwxyz"   # the plugin default is asdfghjklqwertyuiopzxcvbnm
-order = "top-down"               # top-down | bottom-up | alphabetical; the default is bottom-up
+alphabet = "abcdefghijklmnopqrstuvwxyz"   # the default
+order = "top-down"               # top-down | bottom-up | alphabetical; the default is alphabetical
