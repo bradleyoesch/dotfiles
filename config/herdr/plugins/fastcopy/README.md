@@ -14,7 +14,27 @@ you might copy in the focused pane. Type a label to copy that text.
    * The picks are joined with spaces.
 4. Press `Esc` or `ctrl+c` to quit without copying.
 
+If the pane has nothing to label, a notification says so and no overlay opens.
+
+## Requirements
+
+* herdr 0.9.5 or newer, on macOS or Linux.
+* `python3` on herdr's `PATH`: Python 3.11 or newer, or Python 3.9 or 3.10 with
+  the [tomli](https://pypi.org/project/tomli/) package. Without one of those,
+  the plugin runs with the default settings and can't read `config.toml`.
+  The plugin uses only the standard library otherwise.
+* A clipboard command for the default action: `pbcopy` (macOS), or `wl-copy`,
+  `xclip`, or `xsel` (Linux).
+
 ## Install
+
+From GitHub:
+
+```sh
+herdr plugin install bradleyoesch/dotfiles/config/herdr/plugins/fastcopy
+```
+
+Or from a local checkout:
 
 ```sh
 herdr plugin link /path/to/fastcopy
@@ -29,12 +49,18 @@ type = "plugin_action"
 command = "fastcopy.open"
 ```
 
-The plugin needs Python 3.11 or newer as `python3` on herdr's `PATH`.
-
 ## Configure
 
 Put settings in `config.toml` in the plugin's config folder. Run
 `herdr plugin config-dir fastcopy` to print that folder. Every key is optional.
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `action` | `pbcopy`, else `wl-copy`, `xclip`, or `xsel` | Command that gets the selection |
+| `shift_action` | none | Command for a label typed in uppercase |
+| `alphabet` | `abcdefghijklmnopqrstuvwxyz` | Letters used for labels |
+| `order` | `"alphabetical"` | Which text gets which label |
+| `[regex]` | tmux-fastcopy's regexes | Regexes that pick the text to label |
 
 ```toml
 # Command that gets the selection. {} is replaced by the selection; without {},
@@ -69,7 +95,9 @@ The defaults are tmux-fastcopy's: `ipv4`, `gitsha`, `hexaddr`, `hexcolor`,
 (`'...'`) so backslashes stay single. Python's `re` runs them, and the plugin
 translates Go's mid-pattern flags such as `\b(?i)0x` into a form Python accepts.
 
-Actions run in the target pane's folder, with these environment variables:
+Actions run in the target pane's folder. An action that runs longer than 10
+seconds is stopped. Its stdin is the selection when it has no `{}`, and empty
+when it has one. Actions get these environment variables:
 
 * `FASTCOPY_REGEX_NAME`: the names of the regexes that matched, separated by spaces.
 * `FASTCOPY_TARGET_PANE_ID`: the herdr ID of the pane the text came from.
@@ -118,14 +146,34 @@ so the overlay doesn't appear blank. `fastcopy.py ui` then loads the snapshot,
 deletes the saved files, draws the same frame, and handles the keys. The split
 doesn't resize the target pane's terminal, so its text stays the same.
 
+## Troubleshooting
+
+* **Nothing happens on `prefix+f`.** Check the action's last runs. Each one
+  shows its exit code and stderr:
+
+  ```sh
+  herdr plugin log list --plugin fastcopy --limit 5
+  ```
+
+  A bad setting in `config.toml` also shows up as a notification that names
+  the file and the key.
+* **The overlay shows an error at the bottom.** The action failed or isn't set.
+  The message has the command's exit code and its first output. Press any key to
+  close the overlay. On Linux, install `wl-copy`, `xclip`, or `xsel`, or set
+  `action`.
+* **The labels sit one cell off from the text.** The plugin reads herdr's
+  `[ui]` border settings. If herdr's `config.toml` can't be read, it assumes the
+  defaults and says why in the log above.
+
 ## Test
 
 ```sh
 python3 -m unittest -v test_fastcopy
 ```
 
-The label tests use the expected labels from the upstream Huffman and
-tmux-fastcopy tests.
+The tests use only the standard library. The label tests use the expected
+labels from the upstream Huffman and tmux-fastcopy tests. On Python 3.9 and
+3.10 without tomli, the tests that read TOML are skipped.
 
 ## License
 

@@ -47,13 +47,18 @@ import subprocess
 import sys
 import tempfile
 import termios
+import time
+import traceback
 import tty
 import unicodedata
 
 try:
     import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    tomllib = None
+except ModuleNotFoundError:  # Python < 3.11: the tomli backport has the same API
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        tomllib = None
 
 # Same defaults as tmux-fastcopy's @fastcopy-regex-* options.
 DEFAULT_REGEXES = {
@@ -79,6 +84,15 @@ STYLE_DESELECT = "38;5;88"  # dark red: label that unpicks it
 STYLE_BACKDROP = "38;5;240"  # the other panes and the pane borders
 STYLE_ERROR = "1;31"
 
+HERDR_TIMEOUT = 5  # seconds to wait for one herdr socket request
+ACTION_TIMEOUT = 10  # seconds an action may run before it's killed
+STALE_SNAPSHOT_AGE = 3600  # seconds before an unopened snapshot is deleted
+SNAPSHOT_PREFIX = "fastcopy-snapshot-"
+
+
+class ConfigError(ValueError):
+    pass
+
 
 # --- Configuration -----------------------------------------------------------
 
@@ -94,30 +108,57 @@ def load_config(path):
     """Read config.toml and fill in tmux-fastcopy's defaults.
 
     An empty regex removes that default, like setting a tmux-fastcopy regex
-    option to "".
+    option to "". Raises ConfigError, naming the file and key, for a setting
+    it can't use.
     """
     data = {}
     if path and os.path.exists(path):
         if tomllib is None:
-            raise RuntimeError(f"reading {path} needs Python 3.11 or newer")
-        with open(path, "rb") as f:
-            data = tomllib.load(f)
+            raise ConfigError(f"reading {path} needs Python 3.11 or newer, or the tomli package")
+        try:
+            with open(path, "rb") as f:
+                data = tomllib.load(f)
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
+            raise ConfigError(f"{path}: {err}") from err
+
+    def setting(key, default):
+        value = data.get(key, default)
+        if not isinstance(value, str):
+            raise ConfigError(f"{path}: {key} must be a string, not {value!r}")
+        return value
+
+    regex_table = data.get("regex", {})
+    if not isinstance(regex_table, dict):
+        raise ConfigError(f"{path}: regex must be a table, like [regex]")
     regexes = dict(DEFAULT_REGEXES)
-    for name, body in data.get("regex", {}).items():
+    for name, body in regex_table.items():
+        if not isinstance(body, str):
+            raise ConfigError(f"{path}: regex {name} must be a string, not {body!r}")
         regexes[name] = body
-    alphabet = data.get("alphabet") or DEFAULT_ALPHABET
-    if len(alphabet) < 2 or len(set(alphabet)) != len(alphabet):
-        raise ValueError(f"alphabet needs at least two unique letters: {alphabet!r}")
-    order = data.get("order", "alphabetical")
+    # Typed keys are lowercased, since uppercase means shift, so labels must be too.
+    alphabet = setting("alphabet", "").lower() or DEFAULT_ALPHABET
+    if (
+        len(alphabet) < 2
+        or len(set(alphabet)) != len(alphabet)
+        or not all(ch.isprintable() and not ch.isspace() for ch in alphabet)
+    ):
+        raise ConfigError(f"{path}: alphabet needs at least two unique, typeable letters: {alphabet!r}")
+    order = setting("order", "alphabetical")
     if order not in ORDERS:
-        raise ValueError(f"order must be one of {', '.join(ORDERS)}: {order!r}")
-    return {
-        "action": data.get("action", default_action()),
-        "shift_action": data.get("shift_action", ""),
+        raise ConfigError(f"{path}: order must be one of {', '.join(ORDERS)}: {order!r}")
+    config = {
+        "action": setting("action", default_action()),
+        "shift_action": setting("shift_action", ""),
         "alphabet": alphabet,
         "order": order,
         "regexes": {name: body for name, body in regexes.items() if body},
     }
+    for key in ("action", "shift_action"):
+        try:
+            shlex.split(config[key])
+        except ValueError as err:
+            raise ConfigError(f"{path}: {key} {config[key]!r}: {err}") from err
+    return config
 
 
 def config_path():
@@ -145,7 +186,11 @@ def go_regex_to_python(pattern):
         if m is None:
             return pattern
         if m.start() == 0:
-            start = m.end()
+            # Python allows a leading flag group, but not Go's ungreedy U.
+            flags = m.group(1).replace("U", "")
+            group = f"(?{flags})" if flags else ""
+            pattern = group + pattern[m.end() :]
+            start = len(group)
             continue
         end = _enclosing_group_end(pattern, m.end())
         flags = m.group(1).replace("U", "")  # Go's ungreedy flag has no Python form
@@ -207,7 +252,7 @@ def compile_regexes(regexes):
         try:
             compiled.append((name, re.compile(go_regex_to_python(body), re.ASCII)))
         except re.error as err:
-            raise ValueError(f"regex {name!r} doesn't compile: {err}") from err
+            raise ConfigError(f"regex {name!r} doesn't compile: {err}") from err
     return compiled
 
 
@@ -222,7 +267,7 @@ def find_matches(text, compiled):
     for name, regex in compiled:
         group = 1 if regex.groups > 0 else 0
         for m in regex.finditer(text):
-            if m.start(group) < 0:
+            if m.start(group) == m.end(group):  # unmatched group, or empty text
                 continue
             found.append((m.start(), m.end(), name, m.start(group), m.end(group)))
     found.sort(key=lambda f: (f[0], -(f[1] - f[0])))
@@ -454,22 +499,50 @@ def herdr(method, **params):
     """Send one request over herdr's socket API and return its result.
 
     The socket answers in well under a millisecond; each `herdr` CLI call
-    costs about 25 ms to start the binary.
+    costs about 25 ms to start the binary. Every failure, including a herdr
+    that doesn't answer within HERDR_TIMEOUT, raises HerdrError.
     """
-    with socket.socket(socket.AF_UNIX) as sock:
-        sock.connect(os.environ["HERDR_SOCKET_PATH"])
-        request = {"id": "fastcopy", "method": method, "params": params}
-        sock.sendall((json.dumps(request) + "\n").encode())
-        buf = b""
-        while not buf.endswith(b"\n"):
-            chunk = sock.recv(65536)
-            if not chunk:
-                break
-            buf += chunk
-    response = json.loads(buf)
+    path = os.environ.get("HERDR_SOCKET_PATH")
+    if not path:
+        raise HerdrError(f"{method}: HERDR_SOCKET_PATH isn't set; run fastcopy from herdr")
+    try:
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(HERDR_TIMEOUT)
+            sock.connect(path)
+            request = {"id": "fastcopy", "method": method, "params": params}
+            sock.sendall((json.dumps(request) + "\n").encode())
+            buf = b""
+            while not buf.endswith(b"\n"):
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                buf += chunk
+    except socket.timeout as err:
+        raise HerdrError(f"{method}: herdr didn't answer within {HERDR_TIMEOUT}s") from err
+    except OSError as err:
+        raise HerdrError(f"{method}: can't reach herdr at {path}: {err}") from err
+    try:
+        response = json.loads(buf)
+    except ValueError as err:
+        raise HerdrError(f"{method}: unreadable reply from herdr: {buf[:200]!r}") from err
+    if not isinstance(response, dict) or "result" not in response and "error" not in response:
+        raise HerdrError(f"{method}: unexpected reply from herdr: {buf[:200]!r}")
     if "error" in response:
-        raise HerdrError(f"{method}: {response['error'].get('message')}")
+        error = response["error"]
+        message = error.get("message") if isinstance(error, dict) else error
+        raise HerdrError(f"{method}: {message}")
     return response["result"]
+
+
+def notify(title, body=""):
+    """Show a herdr notification, if herdr can be reached; never raises.
+
+    Errors in the overlay would otherwise vanish when its pane closes.
+    """
+    try:
+        herdr("notification.show", title=title[:80], body=body[:240])
+    except Exception:  # noqa: BLE001 - reporting an error must not raise another
+        pass
 
 
 def read_pane(pane_id):
@@ -482,9 +555,17 @@ def herdr_ui_config():
         os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "herdr", "config.toml"
     )
     ui = {}
-    if tomllib is not None and os.path.exists(path):
-        with open(path, "rb") as f:
-            ui = tomllib.load(f).get("ui", {})
+    if os.path.exists(path):
+        try:
+            if tomllib is None:
+                raise ValueError("needs Python 3.11 or newer, or the tomli package")
+            with open(path, "rb") as f:
+                ui = tomllib.load(f).get("ui", {})
+            if not isinstance(ui, dict):
+                raise ValueError("[ui] isn't a table")
+        except (OSError, ValueError) as err:  # TOMLDecodeError is a ValueError
+            print(f"fastcopy: can't read {path}, assuming herdr's default borders: {err}", file=sys.stderr)
+            ui = {}
     borders = ui.get("pane_borders", "auto")
     if borders is True:
         borders = "auto"
@@ -648,12 +729,22 @@ class Screen:
         self.cells = [[(" ", STYLE_NORMAL)] * cols for _ in range(rows)]
 
     def put(self, x, y, ch, style):
+        if unicodedata.category(ch) == "Cc":
+            ch = " "  # a tab or escape would move the cursor or restyle the terminal
         w = max(char_width(ch), 1)
         if not (0 <= y < self.rows and 0 <= x and x + w <= self.cols):
             return
-        self.cells[y][x] = (ch, style)
+        row = self.cells[y]
+        # Blank the other half of any wide char this covers part of, or the
+        # row would lose or gain a column.
+        if row[x] is None:
+            row[x - 1] = (" ", row[x - 1][1])
+        end = x + w
+        if end < self.cols and row[end] is None:
+            row[end] = (" ", row[end - 1][1] if row[end - 1] else style)
+        row[x] = (ch, style)
         if w == 2:
-            self.cells[y][x + 1] = None
+            row[x + 1] = None
 
     def text(self, x, y, lines, style, size=None):
         for r, line in enumerate(lines):
@@ -696,15 +787,22 @@ class Screen:
             if ch:
                 self.put(x, y, ch, STYLE_BACKDROP)
 
-    def render(self):
+    def render(self, cols=None, rows=None):
+        """The escape sequences that draw the grid, clipped to cols x rows if given.
+
+        Clipping keeps a terminal that shrank from wrapping or scrolling.
+        """
+        cols = self.cols if cols is None else cols
         out = ["\x1b[?25l"]
-        for y, row in enumerate(self.cells):
+        for y, row in enumerate(self.cells[:rows]):
             out.append(f"\x1b[{y + 1};1H\x1b[0m")
             style = STYLE_NORMAL
-            for cell in row:
+            for x, cell in enumerate(row):
                 if cell is None:
                     continue
                 ch, s = cell
+                if x + max(char_width(ch), 1) > cols:
+                    break
                 if s != style:
                     out.append(f"\x1b[0;{s}m")
                     style = s
@@ -713,6 +811,39 @@ class Screen:
             # after a write to the last column it would erase that character.
             out.append("\x1b[0m")
         return "".join(out)
+
+
+class Painter:
+    """Writes render() with write(), deferring a call that arrives mid-write.
+
+    The SIGWINCH handler runs between any two bytecodes, so it can interrupt a
+    write in progress; writing again from there would raise RuntimeError on a
+    buffered stream. The deferred call runs once the write in progress ends.
+    """
+
+    def __init__(self, render, write):
+        self.render, self.write = render, write
+        self.busy = self.pending = False
+
+    def __call__(self, *_):
+        if self.busy:
+            self.pending = True
+            return
+        self.busy = True
+        try:
+            self.pending = True
+            while self.pending:
+                self.pending = False
+                self.write(self.render())
+        finally:
+            self.busy = False
+
+
+def status_line(message, cols):
+    """message on one line that fits in cols without wrapping."""
+    line = " ".join(message.split())
+    width = max(cols - 1, 0)
+    return line if len(line) <= width else line[: max(width - 1, 0)] + "…"
 
 
 _BOX = {
@@ -770,28 +901,54 @@ def draw(screen, backdrop, origin, lines, selector):
 # --- Actions -----------------------------------------------------------------
 
 
+class ActionError(Exception):
+    pass
+
+
 def run_action(action, selection, cwd, target_id):
-    """Run a tmux-fastcopy-style action: {} is the selection, else it goes to stdin."""
+    """Run a tmux-fastcopy-style action: {} is the selection, else it goes to stdin.
+
+    Raises ActionError if the action can't start, fails, or runs longer than
+    ACTION_TIMEOUT.
+    """
     text, names, _ = selection
-    args = shlex.split(action)
+    try:
+        args = shlex.split(action)
+    except ValueError as err:
+        raise ActionError(f"{action!r}: {err}") from err
     if not args:
         return
     args[0] = os.path.expanduser(args[0])
-    stdin = text
+    # Without {}, the selection goes to stdin. With it, stdin is empty: the
+    # overlay's terminal is in raw mode, and its keys aren't the action's.
+    io = {"input": text}
     if "{}" in args:
         i = args.index("{}")
         args[i] = text
-        stdin = None
+        io = {"stdin": subprocess.DEVNULL}
     env = dict(os.environ, FASTCOPY_REGEX_NAME=" ".join(names), FASTCOPY_TARGET_PANE_ID=target_id)
-    subprocess.run(
-        args,
-        input=stdin,
-        text=True,
-        cwd=cwd if cwd and os.path.isdir(cwd) else None,
-        env=env,
-        check=True,
-        capture_output=True,
-    )
+    # Output goes to a file, not a pipe: xclip and xsel leave a child serving
+    # the clipboard that holds the pipe open, so reading it to the end hangs.
+    with tempfile.TemporaryFile() as output:
+        try:
+            proc = subprocess.run(
+                args,
+                text=True,
+                stdout=output,
+                stderr=output,
+                cwd=cwd if cwd and os.path.isdir(cwd) else None,
+                env=env,
+                timeout=ACTION_TIMEOUT,
+                **io,
+            )
+        except subprocess.TimeoutExpired as err:
+            raise ActionError(f"{args[0]} timed out after {ACTION_TIMEOUT}s") from err
+        except OSError as err:
+            raise ActionError(f"can't run {args[0]}: {err.strerror or err}") from err
+        if proc.returncode != 0:
+            output.seek(0)
+            detail = output.read(4096).decode("utf-8", "replace").strip()
+            raise ActionError(f"{args[0]} exited with {proc.returncode}" + (f": {detail}" if detail else ""))
 
 
 # --- Entrypoints -------------------------------------------------------------
@@ -816,27 +973,68 @@ class View:
             self.screen.outline(rect, borders)
         self.backdrop = [row[:] for row in self.screen.cells]
 
-    def frame(self):
+    def frame(self, cols=None, rows=None):
         draw(self.screen, self.backdrop, self.origin, self.lines, self.selector)
-        return self.screen.render()
+        return self.screen.render(cols, rows)
 
 
 def save_snapshot(target):
     """Snapshot target's tab and render the overlay's first frame.
 
-    Returns the snapshot's path; the frame is next to it with .frame added.
+    Returns the snapshot's path, with the frame next to it with .frame added,
+    or None when the pane has nothing to label.
     """
     snapshot = take_snapshot(target)
     config = load_config(config_path())
     cols, rows = overlay_size(snapshot["layout"], snapshot["ui"])
-    state_dir = os.environ.get("HERDR_PLUGIN_STATE_DIR") or tempfile.gettempdir()
-    os.makedirs(state_dir, exist_ok=True)
-    path = os.path.join(state_dir, f"snapshot-{os.getpid()}.json")
-    with open(path, "w") as f:
-        json.dump(snapshot, f)
-    with open(path + ".frame", "w") as f:
-        f.write(View(snapshot, config, cols, rows).frame())
+    view = View(snapshot, config, cols, rows)
+    if not view.selector.hints:
+        return None
+    frame = view.frame()
+    state_dir = os.environ.get("HERDR_PLUGIN_STATE_DIR")
+    if state_dir:
+        os.makedirs(state_dir, exist_ok=True)
+        remove_stale_snapshots(state_dir)
+    # mkstemp makes a file only this user can read, with a name no one can
+    # guess, so the pane's text stays private even in a shared temp folder.
+    fd, path = tempfile.mkstemp(prefix=SNAPSHOT_PREFIX, suffix=".json", dir=state_dir or None)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(snapshot, f)
+        frame_fd = os.open(path + ".frame", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(frame_fd, "w", encoding="utf-8") as f:
+            f.write(frame)
+    except BaseException:
+        remove_snapshot(path)
+        raise
     return path
+
+
+def remove_stale_snapshots(state_dir):
+    """Delete snapshots whose overlay never started, such as after a crash."""
+    cutoff = time.time() - STALE_SNAPSHOT_AGE
+    try:
+        names = os.listdir(state_dir)
+    except OSError:
+        return
+    for name in names:
+        if not name.startswith(SNAPSHOT_PREFIX):
+            continue
+        path = os.path.join(state_dir, name)
+        try:
+            if os.path.getmtime(path) < cutoff:
+                os.remove(path)
+        except OSError:
+            pass
+
+
+def load_snapshot(path):
+    """Read the snapshot that cmd_open saved, and delete its files even if that fails."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    finally:
+        remove_snapshot(path)
 
 
 def cmd_open():
@@ -847,8 +1045,11 @@ def cmd_open():
     """
     target = os.environ.get("HERDR_PANE_ID")
     if not target:
-        sys.exit("fastcopy: no focused pane to copy from")
+        raise HerdrError("no focused pane to copy from")
     path = save_snapshot(target)
+    if path is None:
+        notify("fastcopy", "Nothing to copy in this pane")
+        return
     try:
         herdr(
             "plugin.pane.open",
@@ -865,7 +1066,7 @@ def remove_snapshot(path):
     for p in (path, path + ".frame"):
         try:
             os.remove(p)
-        except FileNotFoundError:
+        except OSError:
             pass
 
 
@@ -885,7 +1086,10 @@ class Terminal:
         """Yield keys: one character, or a name like "esc", "tab", "enter"."""
         buf = b""
         while True:
-            buf += os.read(self.fd, 64)
+            data = os.read(self.fd, 64)
+            if not data:  # the terminal closed
+                return
+            buf += data
             while buf:
                 b = buf[0]
                 if b == 0x1B:
@@ -929,24 +1133,49 @@ def _skip_escape_sequence(buf):
     return buf[2:]
 
 
+def terminal_size(fallback):
+    try:
+        size = os.get_terminal_size(sys.stdout.fileno())
+    except (OSError, ValueError):
+        return fallback
+    return (size.columns, size.lines) if size.columns and size.lines else fallback
+
+
+def write_out(text):
+    # UTF-8 whatever the locale, since the frame has box-drawing characters.
+    sys.stdout.buffer.write(text.encode("utf-8", "replace"))
+    sys.stdout.buffer.flush()
+
+
 def cmd_ui():
-    path = os.environ["FASTCOPY_SNAPSHOT"]
-    with open(path) as f:
-        snapshot = json.load(f)
-    remove_snapshot(path)
+    path = os.environ.get("FASTCOPY_SNAPSHOT")
+    if not path:
+        raise HerdrError("FASTCOPY_SNAPSHOT isn't set; the fastcopy.open action opens this overlay")
+    snapshot = load_snapshot(path)
     target = snapshot["target"]
     config = load_config(config_path())
-    cols, rows = os.get_terminal_size()
-    view = View(snapshot, config, cols, rows)
+    size = terminal_size(overlay_size(snapshot["layout"], snapshot["ui"]))
+    view = View(snapshot, config, *size)
     selector = view.selector
+    clear = False
 
-    def redraw(*_):
-        sys.stdout.write(view.frame())
-        sys.stdout.flush()
+    def render():
+        nonlocal clear
+        prefix = "\x1b[2J" if clear else ""
+        clear = False
+        return prefix + view.frame(*size)
+
+    redraw = Painter(render, write_out)
+
+    def on_resize(*_):
+        # The snapshot doesn't change, so redraw it clipped to the new size.
+        nonlocal size, clear
+        size, clear = terminal_size(size), True
+        redraw()
 
     selection = None
     with Terminal() as term:
-        signal.signal(signal.SIGWINCH, redraw)
+        signal.signal(signal.SIGWINCH, on_resize)
         redraw()
         for key in term.keys():
             if key in ("esc", "ctrl-c"):
@@ -964,28 +1193,48 @@ def cmd_ui():
             redraw()
 
         if selection:
-            action = config["shift_action"] if selection[2] else config["action"]
+            shift = selection[2]
+            action = config["shift_action"] if shift else config["action"]
+            error = None
             if action:
                 try:
                     run_action(action, selection, snapshot["cwd"], target)
-                except (OSError, subprocess.CalledProcessError) as err:
-                    detail = getattr(err, "stderr", "") or str(err)
-                    sys.stdout.write(
-                        f"\x1b[{rows};1H\x1b[0;{STYLE_ERROR}m fastcopy: {action!r} failed: "
-                        f"{detail.strip()[: cols - 30]} (any key) \x1b[0m\x1b[K"
-                    )
-                    sys.stdout.flush()
-                    os.read(term.fd, 64)
+                except ActionError as err:
+                    error = str(err)
+            elif not shift:  # an unset shift_action does nothing, like tmux-fastcopy
+                error = "no clipboard command found (pbcopy, wl-copy, xclip, xsel); set action in config.toml"
+            if error:
+                signal.signal(signal.SIGWINCH, signal.SIG_IGN)  # keep the message on screen
+                cols, rows = size
+                message = status_line(f"fastcopy: {error}", cols - 10) + " (any key)"
+                write_out(f"\x1b[{rows};1H\x1b[0;{STYLE_ERROR}m{message}\x1b[0m\x1b[K")
+                os.read(term.fd, 64)
+
+
+def fail(message):
+    """Report an error where the user sees it, then exit.
+
+    stderr ends up in `herdr plugin log list --plugin fastcopy` for the action;
+    the overlay's pane closes when it exits, so the notification is what shows.
+    """
+    print(f"fastcopy: {message}", file=sys.stderr)
+    notify("fastcopy failed", message)
+    sys.exit(1)
 
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "open":
-        cmd_open()
-    elif cmd == "ui":
-        cmd_ui()
-    else:
+    if cmd not in ("open", "ui"):
         sys.exit("usage: fastcopy.py open|ui")
+    try:
+        cmd_open() if cmd == "open" else cmd_ui()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (ConfigError, HerdrError, ActionError, OSError) as err:
+        fail(str(err))
+    except Exception as err:  # noqa: BLE001 - keep the traceback for the log, and say so
+        traceback.print_exc()
+        fail(f"{type(err).__name__}: {err}")
 
 
 if __name__ == "__main__":
