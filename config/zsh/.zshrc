@@ -32,5 +32,8 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # planderson completions
 test -e "${HOME}/.planderson/completions/planderson.zsh" && source "${HOME}/.planderson/completions/planderson.zsh"
 
+# vli completions (cli/vli in the prototypes repo)
+command -v vli >/dev/null && eval "$(vli completion)"
+
 # machine-local overrides and secrets, not versioned. keep last so it wins.
 test -e "${HOME}/.zshrc.local" && source "${HOME}/.zshrc.local"
