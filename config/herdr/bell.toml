@@ -1,0 +1,10 @@
+# Settings for the bell herdr plugin (config/herdr/plugins/bell) and bin/bell-pane.sh,
+# which ring when an agent finishes, needs input, or blocks. Linked to
+# ~/.config/herdr/plugins/config/bell/config.toml.
+# Every key is optional; see plugins/bell/README.md for the defaults.
+
+# sound = "/System/Library/Sounds/Submarine.aiff"   # a file; ~/ works
+# command = "afplay"             # runs as: command sound-file
+# icon = "♪"                     # the sidebar token for both the grey and the yellow bell
+# rang_seconds = 600             # how long the yellow bell lasts if you never look
+# terminal = "com.googlecode.iterm2"   # bundle ID of the terminal app that runs herdr

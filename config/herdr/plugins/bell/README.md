@@ -8,7 +8,7 @@ It plays Submarine and shows a yellow `♪` on the agent's sidebar row and its w
 * herdr 0.9.5 or newer, on macOS
 * `bin/bell-pane.sh` from this config, which does the ringing (the plugin runs `../../bin/bell-pane.sh`)
 
-Because of that script, link the plugin from inside this config. `herdr plugin install` from GitHub
+Because of that script, and the settings above, link the plugin from inside this config. `herdr plugin install` from GitHub
 would not bring `bin/` along.
 
 ## Install
@@ -34,11 +34,54 @@ The sidebar shows the `♪` through the `$rang` token in the `[ui.sidebar.agents
 
 ## Settings
 
-Both are environment variables read by `bell-pane.sh`. Set them in the environment herdr's server
-runs in:
+Settings are optional, and live in `config.toml` in the plugin's config directory
+(`herdr plugin config-dir bell`, `~/.config/herdr/plugins/config/bell/` by default). In these
+dotfiles it is linked to `config/herdr/bell.toml`.
 
-* `HERDR_BELL_TERMINAL`: bundle ID of the terminal app that runs herdr. Default `com.googlecode.iterm2`.
-* `HERDR_BELL_CMD`: command that plays the sound. Default `afplay`.
+| Key | Default | What it does |
+| --- | --- | --- |
+| `sound` | `/System/Library/Sounds/Submarine.aiff` | Sound file to play. `~/` works. |
+| `command` | `afplay` | Command that plays it, run as `command sound-file`. |
+| `icon` | `♪` | Sidebar icon, for both the grey bell and the yellow one. |
+| `rang_seconds` | `600` | How long the yellow bell lasts if you never look. |
+| `terminal` | `com.googlecode.iterm2` | Bundle ID of the terminal app that runs herdr. |
+
+```toml
+sound = "~/sounds/ping.aiff"
+icon = "!"
+rang_seconds = 120
+```
+
+A missing, empty or invalid value (such as a non-numeric `rang_seconds`) uses the default. Values
+are single-line `key = "text"` or `key = 120`, with `#` comments allowed. Nothing else in TOML is
+parsed, because `bell-pane.sh` reads the file with `sed`.
+
+The environment variables `HERDR_BELL_CMD` and `HERDR_BELL_TERMINAL` override `command` and
+`terminal`, for testing. Set them in the environment herdr's server runs in. `HERDR_BELL_CONFIG`
+points at a different config file.
+
+The colors are not here. They are the `fg` and `bold` of the `$rang` token in the
+`[ui.sidebar.agents]` and `[ui.sidebar.spaces]` rows of herdr's `config.toml`. The grey `$bell`
+token has no color, so it takes the theme's muted text color.
+
+## Toggle a bell per pane
+
+The plugin only rings when an agent blocks. To also ring when a pane's agent finishes a turn, bind
+`bin/bell-pane.sh` to a key in herdr's `config.toml`. Pressing it turns the bell on for the focused
+pane, and pressing it again turns it off. A pane with its bell on shows a grey `♪` in the sidebar,
+and the workspace's row shows one while any of its panes has the bell on.
+
+```toml
+# Bell for one pane, toggled on and off: rings when its agent finishes or needs
+# input, and shows a bold yellow ♪ in the sidebar. herdr's own sound below can't be turned
+# on per pane or mid-session. The bell plugin (plugins/bell) also rings once for
+# any agent that blocks on an approval or question, with the pane's bell on or off.
+[[keys.command]]
+key = "prefix+shift+b"
+type = "shell"
+command = "~/.config/herdr/bin/bell-pane.sh"
+description = "toggle a bell for this pane's agent"
+```
 
 ## Tests
 

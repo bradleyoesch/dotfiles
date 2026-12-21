@@ -12,8 +12,9 @@
 # bell is on rings through its own loop instead, so --ring skips it.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
-# HERDR_BELL_CMD replaces afplay, e.g. for testing. HERDR_BELL_TERMINAL is the
-# bundle ID of the terminal app that runs herdr.
+# Settings come from the bell plugin's config.toml (see plugins/bell/README.md),
+# then the defaults below. HERDR_BELL_CMD and HERDR_BELL_TERMINAL override the
+# file's command and terminal, e.g. for testing.
 set -eu
 herdr="${HERDR_BIN_PATH:-herdr}"
 ring_once=
@@ -22,10 +23,29 @@ if [ "${1:-}" = --ring ]; then
   shift
 fi
 pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
-bell="${HERDR_BELL_CMD:-afplay}"
-sound=/System/Library/Sounds/Submarine.aiff
-rang_seconds=600
-terminal_app="${HERDR_BELL_TERMINAL:-com.googlecode.iterm2}"
+
+# setting KEY DEFAULT: the value of a top-level `key = "value"` or `key = 600`
+# line in the config file, or DEFAULT when it is missing or empty.
+config="${HERDR_BELL_CONFIG:-${HERDR_PLUGIN_CONFIG_DIR:-$HOME/.config/herdr/plugins/config/bell}/config.toml}"
+setting() {
+  v=
+  if [ -f "$config" ]; then
+    v=$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$config" | head -n 1)
+    case "$v" in
+      \"*) v=${v#\"}; v=${v%%\"*} ;;
+      *) v=${v%%[[:space:]#]*} ;;
+    esac
+  fi
+  printf '%s' "${v:-$2}"
+}
+
+bell="${HERDR_BELL_CMD:-$(setting command afplay)}"
+sound=$(setting sound /System/Library/Sounds/Submarine.aiff)
+case "$sound" in "~/"*) sound="$HOME/${sound#\~/}" ;; esac
+icon=$(setting icon ♪)
+rang_seconds=$(setting rang_seconds 600)
+case "$rang_seconds" in *[!0-9]* | "") rang_seconds=600 ;; esac
+terminal_app="${HERDR_BELL_TERMINAL:-$(setting terminal com.googlecode.iterm2)}"
 state_dir="${TMPDIR:-/tmp}/herdr-bell"
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 # Holds the PID of the latest --ring for the pane. It isn't a .pid file, so
@@ -35,7 +55,7 @@ mkdir -p "$state_dir"
 
 # The sidebar shows the token through "$bell" in [ui.sidebar.agents] and
 # [ui.sidebar.spaces] rows. herdr's parser wants the ID before the options.
-show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token bell=♪ >/dev/null; }
+show_bell() { "$herdr" pane report-metadata "$pane" --source bell --token "bell=$icon" >/dev/null; }
 hide_bell() { "$herdr" pane report-metadata "$pane" --source bell --clear-token bell >/dev/null 2>&1 || true; }
 
 # After a ring, the yellow $rang token replaces the grey $bell one. It has its
@@ -45,8 +65,8 @@ show_rang() {
   hide_bell
   "$herdr" workspace report-metadata "$workspace" --source bell --clear-token bell >/dev/null 2>&1 || true
   ttl=$((rang_seconds * 1000))
-  "$herdr" pane report-metadata "$pane" --source bell-rang --token rang=♪ --ttl-ms "$ttl" >/dev/null 2>&1 || true
-  "$herdr" workspace report-metadata "$workspace" --source bell-rang --token rang=♪ --ttl-ms "$ttl" >/dev/null 2>&1 || true
+  "$herdr" pane report-metadata "$pane" --source bell-rang --token "rang=$icon" --ttl-ms "$ttl" >/dev/null 2>&1 || true
+  "$herdr" workspace report-metadata "$workspace" --source bell-rang --token "rang=$icon" --ttl-ms "$ttl" >/dev/null 2>&1 || true
 }
 hide_rang() {
   "$herdr" pane report-metadata "$pane" --source bell-rang --clear-token rang >/dev/null 2>&1 || true
@@ -90,7 +110,7 @@ refresh_workspace() {
     [ -f "$f" ] && kill -0 "$(cat "$f")" 2>/dev/null || continue
     other=$(basename "$f" .pid | tr '_' ':')
     if [ "$(workspace_of "$other")" = "$ws" ]; then
-      "$herdr" workspace report-metadata "$ws" --source bell --token bell=♪ >/dev/null 2>&1 || true
+      "$herdr" workspace report-metadata "$ws" --source bell --token "bell=$icon" >/dev/null 2>&1 || true
       return 0
     fi
   done

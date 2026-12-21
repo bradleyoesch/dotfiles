@@ -57,7 +57,8 @@ reset() {
 ring() { # runs bell-pane.sh --ring for pane w1:1
   PATH="$tmp/stubs:$PATH" STUB_LOG="$tmp/log" STUB_STATE="$tmp/state" TMPDIR="$tmp/tmpdir" \
     HERDR_BIN_PATH="$tmp/stubs/herdr" HERDR_BELL_CMD="$tmp/stubs/sound" \
-    HERDR_BELL_TERMINAL=com.test.term sh "$bin/bell-pane.sh" --ring w1:1
+    HERDR_BELL_TERMINAL=com.test.term HERDR_BELL_CONFIG="${CONFIG:-$tmp/none.toml}" \
+    sh "$bin/bell-pane.sh" --ring w1:1
 }
 
 # --- bell-pane.sh --ring -----------------------------------------------------
@@ -79,6 +80,30 @@ cp "$tmp/sleeper" "$tmp/tmpdir/herdr-bell/w1_1.pid"
 ring
 check "ring: skips a pane whose own bell is on" 0 "^sound "
 kill "$(cat "$tmp/sleeper")"; wait "$(cat "$tmp/sleeper")" 2>/dev/null
+
+# --- config file ---------------------------------------------------------------
+CONFIG="$tmp/bell.toml"
+cat > "$CONFIG" <<'TOML'
+# a comment
+sound = "~/sounds/ping.aiff"   # trailing comment
+icon = "!"
+rang_seconds = 5 # trailing comment
+command = "$tmp/stubs/sound"
+TOML
+sed -i.bak "s|\$tmp|$tmp|" "$CONFIG"
+reset
+HERDR_STUB_FOCUSED= ring
+check "config: sound file, with ~ expanded" 1 "^sound $HOME/sounds/ping.aiff$"
+check "config: icon" 1 "--token rang=!"
+check "config: rang_seconds as the token's lifetime" 1 "--ttl-ms 5000"
+
+printf 'rang_seconds = "soon"\nicon = ""\n' > "$CONFIG"
+reset
+HERDR_BELL_CMD="$tmp/stubs/sound" ring
+check "config: a bad rang_seconds falls back to 600" 1 "--ttl-ms 600000"
+check "config: an empty icon falls back to the note" 1 "--token rang=♪"
+check "config: the default sound" 1 "^sound /System/Library/Sounds/Submarine.aiff$"
+unset CONFIG
 
 # --- ring-blocked.sh ---------------------------------------------------------
 # Lays out a plugin root so that ../../bin/bell-pane.sh is a recorder.
