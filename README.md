@@ -321,7 +321,7 @@ hand:
 * AI agent installs, key setup, plugins, disable unused skills
 * `.agents` — set up and track agents config
 * `agent-zero` — set up agent-zero
-* `vli` - set up cli
+* `vli` - clone prototypes and follow `cli/vli/README.md`
 
 ## Contents
 
