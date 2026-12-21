@@ -86,13 +86,13 @@ class GenerateHintsTest(unittest.TestCase):
         matches = fc.find_matches(text, fc.compile_regexes(fc.DEFAULT_REGEXES))
         return [(h.label, h.text) for h in fc.generate_hints(alphabet, text, matches, order)]
 
-    def test_top_down_is_the_default(self):
+    def test_bottom_up_is_the_default(self):
         text = "x"
         self.assertEqual(
             fc.generate_hints("ab", text, [("n", 0, 1)])[0].label,
-            fc.generate_hints("ab", text, [("n", 0, 1)], "top-down")[0].label,
+            fc.generate_hints("ab", text, [("n", 0, 1)], "bottom-up")[0].label,
         )
-        self.assertEqual(fc.load_config("/nonexistent")["order"], "top-down")
+        self.assertEqual(fc.load_config("/nonexistent")["order"], "bottom-up")
 
     def test_top_down_labels_in_reading_order(self):
         self.assertEqual(

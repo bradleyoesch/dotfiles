@@ -6,6 +6,11 @@
 # tmux: set -g @fastcopy-action 'pbcopy', so cmd+v pastes the pick.
 action = "pbcopy"
 
+# Labels a to z in reading order, like the original tmux-fastcopy letters. The
+# plugin's own defaults are asdfghjkl... and "bottom-up".
+alphabet = "abcdefghijklmnopqrstuvwxyz"
+order = "top-down"
+
 [regex]
 # tmux: @fastcopy-regex-gitfile. Matches filenames in `git status` by anchoring
 # on the status prefix; copies just the filename (the capture group).

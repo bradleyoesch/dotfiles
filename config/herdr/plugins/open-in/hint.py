@@ -128,7 +128,7 @@ def load_config():
     if deco not in DECORATIONS:
         raise ValueError(f"open-in: mark_decoration must be one of {', '.join(DECORATIONS)}, not {deco!r}")
     color = data.get("mark_color")  # unset: the text keeps its own color
-    order = data.get("order", "top-down")
+    order = data.get("order", "bottom-up")
     if order not in ORDERS:
         raise ValueError(f"open-in: order must be one of {', '.join(ORDERS)}, not {order!r}")
     keys = "keys" in inputs
@@ -301,7 +301,7 @@ class Hint:
 ORDERS = ("top-down", "bottom-up", "alphabetical")
 
 
-def generate_hints(alphabet, text, matches, order="top-down"):
+def generate_hints(alphabet, text, matches, order="bottom-up"):
     """One hint per unique matched text, so repeats share a label.
 
     "alphabetical" is tmux-fastcopy's order: sort the texts, then give the

@@ -47,10 +47,12 @@ action = "pbcopy"
 # This one types the selection into the pane:
 shift_action = '''sh -c 'herdr pane send-text "$FASTCOPY_TARGET_PANE_ID" "$1"' sh {}'''
 
-# Letters used for labels. Default: a to z.
+# Letters used for labels. Default: asdfghjklqwertyuiopzxcvbnm (home row first).
+# tmux-fastcopy's default is a to z.
 alphabet = "asdfghjkl"
 
-# Which text gets which label. Default: "top-down".
+# Which text gets which label. Default: "bottom-up" (tmux-fastcopy has no such
+# setting; its labels follow "alphabetical").
 #   "top-down": a, b, c, ... in reading order, by each text's first appearance.
 #   "bottom-up": the same from the bottom right, by each text's last appearance.
 #   "alphabetical": tmux-fastcopy's order. Sort the texts, then give the

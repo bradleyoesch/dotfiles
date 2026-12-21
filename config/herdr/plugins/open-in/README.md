@@ -62,7 +62,7 @@ input = ["mouse"]              # "keys", "mouse", or both
 mark_color = "bright-green"    # unset by default: paths keep their own color
 mark_decoration = "underline"  # underline | invert | none
 alphabet = "asdfghjklqwertyuiopzxcvbnm"
-order = "top-down"             # top-down | bottom-up | alphabetical
+order = "bottom-up"            # top-down | bottom-up | alphabetical
 ```
 
 | Setting | Meaning |
