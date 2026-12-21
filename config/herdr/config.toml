@@ -121,13 +121,13 @@ description = "move this workspace down"
 # config/herdr/<name>.toml, linked to ~/.config/herdr/plugins/config/boesch.<name>/config.toml.
 # =============================================================================
 
-# --- fastcopy ----------------------------------------------------------------
+# --- fingers -----------------------------------------------------------------
 # tmux: tmux-fastcopy on prefix+f. Labels hashes, paths, IPs, and the like in
-# the pane; type a label to copy it. See herdr-plugins/fastcopy/README.md.
+# the pane; type a label to copy it. See herdr-plugins/fingers/README.md.
 [[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
-command = "boesch.fastcopy.open"
+command = "boesch.fingers.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
 
 # --- open-in -----------------------------------------------------------------
