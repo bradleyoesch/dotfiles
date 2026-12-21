@@ -57,16 +57,16 @@
     ~/.config/herdr/bin/respawn-pane.sh:
       path: config/herdr/bin/respawn-pane.sh
       create: true
-    # The bell plugin's own settings; bin/setup links the plugin itself.
-    ~/.config/herdr/plugins/config/bradleyoesch.bell/config.toml:
+    # The bell plugin's own settings; the plugin itself is in the prototypes repo.
+    ~/.config/herdr/plugins/config/boesch.bell/config.toml:
       path: config/herdr/bell.toml
       create: true
-    # The fastcopy plugin's own settings; bin/setup links the plugin itself.
-    ~/.config/herdr/plugins/config/bradleyoesch.fastcopy/config.toml:
+    # The fastcopy plugin's own settings; the plugin itself is in the prototypes repo.
+    ~/.config/herdr/plugins/config/boesch.fastcopy/config.toml:
       path: config/herdr/fastcopy.toml
       create: true
-    # The open-in plugin's own settings; bin/setup links the plugin itself.
-    ~/.config/herdr/plugins/config/bradleyoesch.open-in/config.toml:
+    # The open-in plugin's own settings; the plugin itself is in the prototypes repo.
+    ~/.config/herdr/plugins/config/boesch.open-in/config.toml:
       path: config/herdr/open-in.toml
       create: true
     ~/.tmux.conf: config/tmux/.tmux.conf

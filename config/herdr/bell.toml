@@ -1,7 +1,7 @@
-# Settings for the bell herdr plugin (config/herdr/plugins/bell), which rings when
+# Settings for the bell herdr plugin (herdr-plugins/bell in the prototypes repo), which rings when
 # an agent finishes, needs input, or blocks. Linked to
-# ~/.config/herdr/plugins/config/bradleyoesch.bell/config.toml.
-# Every key is optional; see plugins/bell/README.md for the defaults.
+# ~/.config/herdr/plugins/config/boesch.bell/config.toml.
+# Every key is optional; see herdr-plugins/bell/README.md for the defaults.
 
 # sound = "/System/Library/Sounds/Submarine.aiff"   # a file; ~/ works
 # command = "afplay"             # runs as: command sound-file

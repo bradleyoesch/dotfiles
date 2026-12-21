@@ -262,7 +262,7 @@ theme, and `[theme.custom]` overrides its colors.
 To change it, either:
 
 * press `prefix+t` to open the theme lab plugin
-  ([`config/herdr/plugins/theme-lab`](config/herdr/plugins/theme-lab)). It
+  (`herdr-plugins/theme-lab` in the prototypes repo). It
   previews Herdr in the browser, can try a theme in the running Herdr, and
   saves to `config.toml`. Closing without saving undoes what it tried, or
 * edit `config.toml`, then run `herdr server reload-config` (`prefix+shift+r`).
@@ -322,6 +322,7 @@ hand:
 * `.agents` — set up and track agents config
 * `agent-zero` — set up agent-zero
 * `vli` - clone prototypes and follow `cli/vli/README.md`
+* herdr plugins - clone prototypes and follow `herdr-plugins/README.md`
 
 ## Contents
 

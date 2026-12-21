@@ -78,13 +78,6 @@ herdr_integrations="$(herdr integration status 2>/dev/null)"
 for agent in claude codex; do
   check "herdr $agent integration" "grep -q '^$agent: current' <<< \"\$herdr_integrations\""
 done
-herdr_plugins="$(herdr plugin list 2>/dev/null)"
-for plugin_dir in "$DOTFILES_DIR"/config/herdr/plugins/*/; do
-  plugin_dir="${plugin_dir%/}"
-  plugin_id="$(sed -n -e '/^\[/q' -e 's/^id = "\(.*\)"$/\1/p' "$plugin_dir/herdr-plugin.toml")"
-  linked_as="$(sed -n "s|^- \([^ ]*\) .*\[local:$plugin_dir\]\$|\1|p" <<< "$herdr_plugins")"
-  check "herdr $plugin_id plugin" "test '$linked_as' = '$plugin_id'"
-done
 check "herdr config valid" "herdr config check"
 check "iTerm2 custom prefs set" "test \"\$(defaults read com.googlecode.iterm2 PrefsCustomFolder 2>/dev/null)\" = '$DOTFILES_DIR/config/iterm2'"
 installed_shortcuts="$(shortcuts list 2>/dev/null)"
