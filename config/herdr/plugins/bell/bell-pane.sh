@@ -11,6 +11,8 @@
 # With --ring, it rings once, like a bell that's on, without turning the bell on.
 # ring-blocked.sh runs that whenever an agent blocks. A pane whose
 # bell is on rings through its own loop instead, so --ring skips it.
+# --on and --off turn the bell on or off whatever its state, for scripts that
+# must not toggle it the wrong way.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
 # Settings come from the plugin's config.toml (see README.md),
@@ -18,13 +20,38 @@
 # file's command and terminal, e.g. for testing.
 set -eu
 herdr="${HERDR_BIN_PATH:-herdr}"
-ring_once=
-if [ "${1:-}" = --ring ]; then
-  ring_once=1
-  shift
-fi
+
+usage() {
+  cat <<'USAGE'
+Usage: bell-pane.sh [--on | --off | --ring] [PANE]
+Toggles the bell for PANE, or for $HERDR_PANE_ID when PANE is left out.
+  --on    turn the bell on, or leave it on
+  --off   turn the bell off, or leave it off
+  --ring  ring once without turning the bell on
+USAGE
+}
+
+mode=toggle
+case "${1:-}" in
+  --ring) mode=ring; shift ;;
+  --on) mode=on; shift ;;
+  --off) mode=off; shift ;;
+  -h | --help) usage; exit 0 ;;
+  -*) echo "bell-pane.sh: unknown option: $1" >&2; usage >&2; exit 2 ;;
+esac
+[ "$#" -le 1 ] || { usage >&2; exit 2; }
 # As a plugin action, herdr sets HERDR_PANE_ID to the focused pane.
-pane="${1:-${HERDR_PANE_ID:?no pane}}"
+pane="${1:-${HERDR_PANE_ID:-}}"
+if [ -z "$pane" ]; then
+  echo "bell-pane.sh: no pane: pass a pane ID or set HERDR_PANE_ID" >&2
+  exit 2
+fi
+# The pane ID becomes part of a file name below, so it must not hold a '/'.
+case "$pane" in
+  *[!A-Za-z0-9:_.-]* | .*)
+    echo "bell-pane.sh: not a pane ID: $pane" >&2
+    exit 2 ;;
+esac
 
 # setting KEY DEFAULT: the value of a top-level `key = "value"` or `key = 600`
 # line in the config file, or DEFAULT when it is missing or empty.
@@ -48,12 +75,22 @@ icon=$(setting icon ♪)
 rang_seconds=$(setting rang_seconds 600)
 case "$rang_seconds" in *[!0-9]* | "") rang_seconds=600 ;; esac
 terminal_app="${HERDR_BELL_TERMINAL:-$(setting terminal com.googlecode.iterm2)}"
-state_dir="${TMPDIR:-/tmp}/herdr-bell"
+# How long each agent wait lasts before the loop checks that its pane still
+# exists. herdr doesn't end a wait when its pane closes.
+poll_ms="${HERDR_BELL_POLL_MS:-30000}"
+case "$poll_ms" in *[!0-9]* | "") poll_ms=30000 ;; esac
+# macOS gives each user their own TMPDIR. A shared /tmp gets a folder per user,
+# so that another user can't plant PID files here.
+if [ -n "${TMPDIR:-}" ]; then
+  state_dir="${TMPDIR%/}/herdr-bell"
+else
+  state_dir="/tmp/herdr-bell-$(id -u)"
+fi
 pidfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').pid"
 # Holds the PID of the latest --ring for the pane. It isn't a .pid file, so
 # refresh_workspace doesn't take it for a bell that's on.
 ringfile="$state_dir/$(printf '%s' "$pane" | tr ':' '_').ring"
-mkdir -p "$state_dir"
+(umask 077 && mkdir -p "$state_dir")
 
 # The sidebar shows the token through "$bell" in [ui.sidebar.agents] and
 # [ui.sidebar.spaces] rows. herdr's parser wants the ID before the options.
@@ -75,7 +112,18 @@ hide_rang() {
   "$herdr" workspace report-metadata "$workspace" --source bell-rang --clear-token rang >/dev/null 2>&1 || true
 }
 
-bell_on() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+# ours PIDFILE: the PID in PIDFILE belongs to a live copy of this script. A
+# PID left behind by a loop that was killed outright can be reused by another
+# process, which must not be taken for a bell, or be killed.
+ours() {
+  [ -f "$1" ] || return 1
+  p=$(cat "$1" 2>/dev/null) || return 1
+  case "$p" in "" | *[!0-9]*) return 1 ;; esac
+  kill -0 "$p" 2>/dev/null || return 1
+  ps -o command= -p "$p" 2>/dev/null | grep -q 'bell-pane\.sh'
+}
+
+bell_on() { ours "$pidfile"; }
 
 workspace_focused() { "$herdr" workspace get "$workspace" 2>/dev/null | grep -q '"focused":true'; }
 
@@ -109,7 +157,7 @@ refresh_workspace() {
   ws="$1"
   [ -n "$ws" ] || return 0
   for f in "$state_dir"/*.pid; do
-    [ -f "$f" ] && kill -0 "$(cat "$f")" 2>/dev/null || continue
+    ours "$f" || continue
     other=$(basename "$f" .pid | tr '_' ':')
     if [ "$(workspace_of "$other")" = "$ws" ]; then
       "$herdr" workspace report-metadata "$ws" --source bell --token "bell=$icon" >/dev/null 2>&1 || true
@@ -119,17 +167,21 @@ refresh_workspace() {
   "$herdr" workspace report-metadata "$ws" --source bell --clear-token bell >/dev/null 2>&1 || true
 }
 
+# Nothing to turn off. pane-closed.sh runs --off for every pane that closes,
+# so this skips the herdr calls below for panes that never had a bell.
+[ "$mode" = off ] && [ ! -e "$pidfile" ] && exit 0
+
 workspace=$(workspace_of "$pane")
 
 # Ring once and fade, unless the pane's bell is on and rings by itself. A newer
 # ring for the pane stops the older one, so that it can't turn the bell off
 # early. The older one exits 0 then, so herdr's plugin log doesn't call it failed.
-if [ -n "$ring_once" ]; then
+if [ "$mode" = ring ]; then
   bell_on && exit 0
   [ -n "$workspace" ] || exit 0
   user_watching && exit 0
   trap 'exit 0' TERM
-  [ -f "$ringfile" ] && kill "$(cat "$ringfile")" 2>/dev/null || true
+  ! ours "$ringfile" || kill "$(cat "$ringfile")" 2>/dev/null || true
   echo $$ > "$ringfile"
   show_rang
   $bell "$sound" </dev/null >/dev/null 2>&1 &
@@ -138,8 +190,9 @@ if [ -n "$ring_once" ]; then
   exit 0
 fi
 
-# Already watching this pane: stop.
+# Already watching this pane: stop, unless asked to turn it on.
 if bell_on; then
+  [ "$mode" = on ] && exit 0
   pid=$(cat "$pidfile")
   pkill -P "$pid" 2>/dev/null || true
   kill "$pid" 2>/dev/null || true
@@ -150,25 +203,53 @@ if bell_on; then
   exit 0
 fi
 
-# Not an agent pane: nothing to watch.
-"$herdr" agent get "$pane" >/dev/null 2>&1 || exit 0
+# Off, and asked to turn it off: clears the tokens and PID file that a loop
+# killed outright left behind.
+if [ "$mode" = off ]; then
+  rm -f "$pidfile"
+  hide_bell
+  refresh_workspace "$workspace"
+  exit 0
+fi
+
+# Not an agent pane: nothing to watch. Says so, since the key would otherwise
+# seem to do nothing.
+if ! "$herdr" agent get "$pane" >/dev/null 2>&1; then
+  "$herdr" notification show "Bell" --body "No agent in pane $pane to ring for" >/dev/null 2>&1 || true
+  exit 0
+fi
+
+# wait_for STATUS...: waits until the pane's agent reaches one of STATUS. Fails
+# once the agent or its pane is gone. herdr doesn't end a wait whose pane
+# closes, so each wait times out after poll_ms, to check that the pane is still
+# there.
+wait_for() {
+  set --$(printf ' --until %s' "$@")
+  while ! "$herdr" agent wait "$pane" --timeout "$poll_ms" "$@" >/dev/null 2>&1; do
+    "$herdr" agent get "$pane" >/dev/null 2>&1 || return 1
+    # A wait that fails at once, rather than timing out, mustn't spin.
+    sleep 1
+  done
+}
 
 # Wait for a turn to start, then for it to end or block, then ring. Ends when
-# the agent or pane goes away, because agent wait then fails. The workspace is
-# looked up before then, since a closed pane has none.
+# the agent or pane goes away. The workspace is looked up before then, since a
+# closed pane has none.
 (
   trap 'rm -f "$pidfile"; hide_bell; hide_rang; refresh_workspace "$workspace"' EXIT
   fade_pid=
   while :; do
-    "$herdr" agent wait "$pane" --until working
-    "$herdr" agent wait "$pane" --until idle --until done --until blocked
+    wait_for working || break
+    wait_for idle done blocked || break
     user_watching && continue
     show_rang
     # A new ring restarts the timer, so an older one can't turn the bell grey early.
     [ -z "$fade_pid" ] || kill "$fade_pid" 2>/dev/null || true
     fade_rang &
     fade_pid=$!
-    $bell "$sound"
+    # In the background, so that a missing sound file or player doesn't end
+    # the loop, and a long sound doesn't miss the next turn.
+    $bell "$sound" &
   done
 ) </dev/null >/dev/null 2>&1 &
 echo $! > "$pidfile"

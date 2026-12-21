@@ -10,4 +10,5 @@ case "$event" in
 esac
 pane=$(printf '%s' "$event" | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p')
 [ -n "$pane" ] || exit 0
-exec "${HERDR_PLUGIN_ROOT:-.}/bell-pane.sh" --ring "$pane"
+# Through sh, so that it runs even where the install lost the executable bit.
+exec sh "${HERDR_PLUGIN_ROOT:-.}/bell-pane.sh" --ring "$pane"

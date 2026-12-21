@@ -11,6 +11,14 @@ finishes a turn too.
 
 ## Install
 
+From GitHub:
+
+```sh
+herdr plugin install bradleyoesch/dotfiles/config/herdr/plugins/bell
+```
+
+Or from a local checkout:
+
 ```sh
 herdr plugin link /path/to/bell
 ```
@@ -27,6 +35,8 @@ needs a key: see [Toggle a bell per pane](#toggle-a-bell-per-pane).
   workspace is focused.
 * A pane whose own bell is on (`prefix+shift+b`) rings through its own loop, so the plugin skips it.
 * A newer ring for the same pane replaces the older one.
+* A pane's bell turns off when the pane closes. herdr runs the plugin on `pane.closed` for that,
+  and the bell also checks every 30 seconds that its pane still exists, in case the event is missed.
 
 The sidebar shows the `♪` through the `$rang` token in the `[ui.sidebar.agents]` and
 `[ui.sidebar.spaces]` rows of `config.toml`.
@@ -104,6 +114,8 @@ command = "bell.toggle"
 description = "toggle a bell for this pane's agent"
 ```
 
+Pressing it on a pane with no agent shows a notification that says so.
+
 To toggle the bell for a pane other than the focused one, such as from a script, run
 `bell-pane.sh` from the plugin's folder with the pane's ID:
 
@@ -111,17 +123,50 @@ To toggle the bell for a pane other than the focused one, such as from a script,
 "$(herdr plugin list | sed -n 's/^- bell .*\[local:\(.*\)\]$/\1/p')/bell-pane.sh" w1:p2
 ```
 
+Scripts that must not flip the bell the wrong way can say which state they want:
+
+| Command | What it does |
+| --- | --- |
+| `bell-pane.sh PANE` | Turns the bell on if it's off, and off if it's on. |
+| `bell-pane.sh --on PANE` | Turns the bell on, or leaves it on. |
+| `bell-pane.sh --off PANE` | Turns the bell off, or leaves it off. |
+| `bell-pane.sh --ring PANE` | Rings once, without turning the bell on. |
+| `bell-pane.sh --help` | Prints the usage. |
+
+`PANE` defaults to `$HERDR_PANE_ID`. A bad option or pane ID exits 2.
+
+## Troubleshooting
+
+* herdr logs each run of the plugin, with its exit code and output:
+  `herdr plugin log list --plugin bell --limit 20`.
+* Each pane with its bell on has a loop whose PID is in `$TMPDIR/herdr-bell/<pane>.pid`, with `:`
+  written as `_`. `bell-pane.sh --off PANE` stops it and clears its sidebar tokens.
+* No sound: check that `afplay "$sound"` plays from a shell, and that `command` and `sound` in
+  `config.toml` are right. A failing sound doesn't turn the bell off.
+* No icon: add the `$bell` and `$rang` tokens to the sidebar rows. See [Sidebar icon](#sidebar-icon).
+
 ## Tests
 
 ```sh
 sh test_bell.sh
 ```
 
-They stub `herdr`, `lsappinfo` and the sound command, so nothing plays. One case waits a second.
+They stub `herdr`, `lsappinfo` and the sound command, so nothing plays. They take about 6 seconds.
+
+## Remove
+
+```sh
+herdr plugin uninstall bell   # or: herdr plugin unlink bell
+```
+
+Then remove the `bell.toggle` key and the `$bell` and `$rang` tokens from herdr's `config.toml`, and
+the plugin's config directory if you made one.
 
 ## Files
 
 * `herdr-plugin.toml`: declares the event hook and the toggle action.
 * `bell-pane.sh`: toggles a pane's bell, and with `--ring` rings once.
 * `ring-blocked.sh`: reads the event, and runs `bell-pane.sh --ring` for a blocked pane.
-* `test_bell.sh`: tests for both scripts.
+* `pane-closed.sh`: reads the event, and runs `bell-pane.sh --off` for a closed pane.
+* `test_bell.sh`: tests for all three scripts.
+* `CHANGELOG.md`: changes by version.
