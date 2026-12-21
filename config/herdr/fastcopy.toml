@@ -3,12 +3,13 @@
 # ~/.config/herdr/plugins/config/fastcopy/config.toml.
 # Every key is optional; see plugins/fastcopy/README.md for the defaults.
 
+# The plugin's defaults match tmux-fastcopy's: action pbcopy (on macOS), alphabet
+# a to z, and order "alphabetical" (shortest labels to the most frequent text).
 # tmux: set -g @fastcopy-action 'pbcopy', so cmd+v pastes the pick.
-action = "pbcopy"
+# action = "pbcopy"
+# alphabet = "abcdefghijklmnopqrstuvwxyz"
 
-# Labels in reading order, a to z. The plugin's defaults are tmux-fastcopy's:
-# a to z and "alphabetical" (shortest labels to the most frequent text).
-alphabet = "abcdefghijklmnopqrstuvwxyz"
+# Labels in reading order instead.
 order = "top-down"
 
 [regex]
