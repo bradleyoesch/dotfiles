@@ -1,5 +1,6 @@
 #!/bin/sh
-# Bound to prefix+shift+b (see config.toml). Toggles a bell for one pane: while
+# The bell plugin's toggle action, bound to prefix+shift+b (see config.toml), and
+# run as `bell-pane.sh PANE` from a shell. Toggles a bell for one pane: while
 # it's on, Submarine (the ping-me skill's sound) plays each time the pane's agent
 # finishes a turn or needs input, the agent's sidebar row shows a bell, and so
 # does the workspace's row while any of its panes has the bell on. The bell is
@@ -8,11 +9,11 @@
 # while the user is already watching: the terminal app (iTerm by default) is the
 # front app and the pane's workspace is focused, in any of its tabs or panes.
 # With --ring, it rings once, like a bell that's on, without turning the bell on.
-# The bell plugin (plugins/bell) runs that whenever an agent blocks. A pane whose
+# ring-blocked.sh runs that whenever an agent blocks. A pane whose
 # bell is on rings through its own loop instead, so --ring skips it.
 # herdr's own [ui.sound] is off, since it can't be turned on for a single pane
 # or mid-session.
-# Settings come from the bell plugin's config.toml (see plugins/bell/README.md),
+# Settings come from the plugin's config.toml (see README.md),
 # then the defaults below. HERDR_BELL_CMD and HERDR_BELL_TERMINAL override the
 # file's command and terminal, e.g. for testing.
 set -eu
@@ -22,7 +23,8 @@ if [ "${1:-}" = --ring ]; then
   ring_once=1
   shift
 fi
-pane="${1:-${HERDR_ACTIVE_PANE_ID:?no active pane}}"
+# As a plugin action, herdr sets HERDR_PANE_ID to the focused pane.
+pane="${1:-${HERDR_PANE_ID:?no pane}}"
 
 # setting KEY DEFAULT: the value of a top-level `key = "value"` or `key = 600`
 # line in the config file, or DEFAULT when it is missing or empty.

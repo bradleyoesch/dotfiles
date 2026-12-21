@@ -158,8 +158,8 @@ description = "edit theme colors in the browser"
 # any agent that blocks on an approval or question, with the pane's bell on or off.
 [[keys.command]]
 key = "prefix+shift+b"
-type = "shell"
-command = "~/.config/herdr/bin/bell-pane.sh"
+type = "plugin_action"
+command = "bell.toggle"
 description = "toggle a bell for this pane's agent"
 
 [ui.sound]

@@ -1,5 +1,5 @@
-# Settings for the bell herdr plugin (config/herdr/plugins/bell) and bin/bell-pane.sh,
-# which ring when an agent finishes, needs input, or blocks. Linked to
+# Settings for the bell herdr plugin (config/herdr/plugins/bell), which rings when
+# an agent finishes, needs input, or blocks. Linked to
 # ~/.config/herdr/plugins/config/bell/config.toml.
 # Every key is optional; see plugins/bell/README.md for the defaults.
 

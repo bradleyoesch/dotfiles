@@ -2,14 +2,12 @@
 
 A herdr plugin that rings a bell whenever an agent in any workspace blocks on an approval or question.
 It plays Submarine and shows a yellow `♪` on the agent's sidebar row and its workspace's row.
+It also has an action that turns a bell on for one pane, which then rings when that pane's agent
+finishes a turn too.
 
 ## Requirements
 
 * herdr 0.9.5 or newer, on macOS
-* `bin/bell-pane.sh` from this config, which does the ringing (the plugin runs `../../bin/bell-pane.sh`)
-
-Because of that script, and the settings above, link the plugin from inside this config. `herdr plugin install` from GitHub
-would not bring `bin/` along.
 
 ## Install
 
@@ -17,8 +15,9 @@ would not bring `bin/` along.
 herdr plugin link /path/to/bell
 ```
 
-There is nothing to bind. herdr runs the plugin on every `pane.agent_status_changed` event, so
-nothing stays running between events.
+Ringing for blocked agents needs no key. herdr runs the plugin on every
+`pane.agent_status_changed` event, so nothing stays running between events. The per-pane bell
+needs a key: see [Toggle a bell per pane](#toggle-a-bell-per-pane).
 
 ## Behavior
 
@@ -88,9 +87,9 @@ form:
 
 ## Toggle a bell per pane
 
-The plugin only rings when an agent blocks. To also ring when a pane's agent finishes a turn, bind
-`bin/bell-pane.sh` to a key in herdr's `config.toml`. Pressing it turns the bell on for the focused
-pane, and pressing it again turns it off. A pane with its bell on shows a grey `♪` in the sidebar,
+By itself, the plugin only rings when an agent blocks. To also ring when a pane's agent finishes a
+turn, bind the `bell.toggle` action to a key in herdr's `config.toml`. Pressing it turns the bell on
+for the focused pane, and pressing it again turns it off. A pane with its bell on shows a grey `♪` in the sidebar,
 and the workspace's row shows one while any of its panes has the bell on.
 
 ```toml
@@ -100,9 +99,16 @@ and the workspace's row shows one while any of its panes has the bell on.
 # any agent that blocks on an approval or question, with the pane's bell on or off.
 [[keys.command]]
 key = "prefix+shift+b"
-type = "shell"
-command = "~/.config/herdr/bin/bell-pane.sh"
+type = "plugin_action"
+command = "bell.toggle"
 description = "toggle a bell for this pane's agent"
+```
+
+To toggle the bell for a pane other than the focused one, such as from a script, run
+`bell-pane.sh` from the plugin's folder with the pane's ID:
+
+```sh
+"$(herdr plugin list | sed -n 's/^- bell .*\[local:\(.*\)\]$/\1/p')/bell-pane.sh" w1:p2
 ```
 
 ## Tests
@@ -115,6 +121,7 @@ They stub `herdr`, `lsappinfo` and the sound command, so nothing plays. One case
 
 ## Files
 
-* `herdr-plugin.toml`: declares the event hook.
+* `herdr-plugin.toml`: declares the event hook and the toggle action.
+* `bell-pane.sh`: toggles a pane's bell, and with `--ring` rings once.
 * `ring-blocked.sh`: reads the event, and runs `bell-pane.sh --ring` for a blocked pane.
 * `test_bell.sh`: tests for both scripts.

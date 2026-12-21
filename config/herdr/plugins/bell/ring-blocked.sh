@@ -10,4 +10,4 @@ case "$event" in
 esac
 pane=$(printf '%s' "$event" | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p')
 [ -n "$pane" ] || exit 0
-exec "${HERDR_PLUGIN_ROOT:-.}/../../bin/bell-pane.sh" --ring "$pane"
+exec "${HERDR_PLUGIN_ROOT:-.}/bell-pane.sh" --ring "$pane"

@@ -2,7 +2,7 @@ id = "bell"
 name = "Bell"
 version = "0.1.0"
 min_herdr_version = "0.9.5"
-description = "Ring the bell whenever an agent in any workspace blocks on an approval or question"
+description = "Ring a bell when an agent blocks on an approval or question, and toggle a bell per pane"
 platforms = ["macos"]
 
 # herdr runs this for every agent status change in every pane, so nothing has
@@ -10,3 +10,16 @@ platforms = ["macos"]
 [[events]]
 on = "pane.agent_status_changed"
 command = ["sh", "ring-blocked.sh"]
+
+# Bind it in config.toml:
+#   [[keys.command]]
+#   key = "prefix+shift+b"
+#   type = "plugin_action"
+#   command = "bell.toggle"
+# Turns the focused pane's bell on or off. While it is on, the bell also rings
+# each time the pane's agent finishes a turn.
+[[actions]]
+id = "toggle"
+title = "Toggle a bell for this pane"
+contexts = ["pane"]
+command = ["sh", "bell-pane.sh"]

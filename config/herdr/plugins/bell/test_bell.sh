@@ -4,7 +4,6 @@
 # One case sleeps a second, while fade_rang waits for the user to look.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-bin="$here/../../bin"
 fail=0
 tmp=$(mktemp -d)
 trap 'kill $(cat "$tmp"/sleeper 2>/dev/null) 2>/dev/null; rm -rf "$tmp"' EXIT
@@ -58,7 +57,7 @@ ring() { # runs bell-pane.sh --ring for pane w1:1
   PATH="$tmp/stubs:$PATH" STUB_LOG="$tmp/log" STUB_STATE="$tmp/state" TMPDIR="$tmp/tmpdir" \
     HERDR_BIN_PATH="$tmp/stubs/herdr" HERDR_BELL_CMD="$tmp/stubs/sound" \
     HERDR_BELL_TERMINAL=com.test.term HERDR_BELL_CONFIG="${CONFIG:-$tmp/none.toml}" \
-    sh "$bin/bell-pane.sh" --ring w1:1
+    sh "$here/bell-pane.sh" --ring w1:1
 }
 
 # --- bell-pane.sh --ring -----------------------------------------------------
@@ -106,15 +105,15 @@ check "config: the default sound" 1 "^sound /System/Library/Sounds/Submarine.aif
 unset CONFIG
 
 # --- ring-blocked.sh ---------------------------------------------------------
-# Lays out a plugin root so that ../../bin/bell-pane.sh is a recorder.
-root="$tmp/tree/plugins/bell"
-mkdir -p "$root" "$tmp/tree/bin"
+# Lays out a plugin root whose bell-pane.sh is a recorder.
+root="$tmp/root"
+mkdir -p "$root"
 cp "$here/ring-blocked.sh" "$root/"
-cat > "$tmp/tree/bin/bell-pane.sh" <<'STUB'
+cat > "$root/bell-pane.sh" <<'STUB'
 #!/bin/sh
 echo "bell-pane $*" >> "$STUB_LOG"
 STUB
-chmod +x "$tmp/tree/bin/bell-pane.sh"
+chmod +x "$root/bell-pane.sh"
 
 event() { # json
   HERDR_PLUGIN_EVENT_JSON=$1 HERDR_PLUGIN_ROOT="$root" STUB_LOG="$tmp/log" sh "$root/ring-blocked.sh"
