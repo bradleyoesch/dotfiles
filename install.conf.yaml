@@ -65,13 +65,13 @@
     ~/.config/herdr/plugins/config/boesch.fingers/config.toml:
       path: config/herdr/fingers.toml
       create: true
+    # herdr-fingers' settings; the plugin is installed from GitHub (nathan-poncet/herdr-fingers).
+    ~/.config/herdr/plugins/config/nathan-poncet.herdr-fingers/config.toml:
+      path: config/herdr/herdr-fingers.toml
+      create: true
     # The open-in plugin's own settings; the plugin itself is in the prototypes repo.
     ~/.config/herdr/plugins/config/boesch.open-in/config.toml:
       path: config/herdr/open-in.toml
-      create: true
-    # herdr-pluck's settings; the plugin is installed from GitHub (rmarganti/herdr-pluck).
-    ~/.config/herdr/plugins/config/rmarganti.herdr-pluck/config.toml:
-      path: config/herdr/pluck.toml
       create: true
     ~/.tmux.conf: config/tmux/.tmux.conf
     ~/.vimrc: config/vim/.vimrc

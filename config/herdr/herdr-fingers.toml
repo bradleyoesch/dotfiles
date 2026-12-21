@@ -1,0 +1,27 @@
+# Settings for herdr-fingers (https://github.com/nathan-poncet/herdr-fingers) on prefix+f.
+# Linked to ~/.config/herdr/plugins/config/nathan-poncet.herdr-fingers/config.toml.
+# Only the overrides; `herdr-fingers default-config` prints every key and default.
+
+# Paste moves from Shift to Alt, so Shift can open the pick in Zed.
+alt_action = ":paste:"
+# The pick arrives on stdin, and the command runs in the pane's folder without a
+# shell, so wrap it in sh to pass it as an argument. zed opens path:line:col too.
+shift_action = '''sh -c 'zed "$(cat)"' '''
+
+# Hyphenated names with a number in them, like branch and workspace names and
+# Jira keys: cadence-1943-mcp-read copies whole, not just 1943. Each piece can
+# hold letters, digits, _, and .; plain hyphenated words like tmux-fastcopy
+# don't match. Ported from fingers.toml.
+[[patterns]]
+name = "slug"
+regex = '\b[A-Za-z][\w.]*(?:-[\w.]+)*-\d[\w.]*(?:-[\w.]+)*\b'
+
+[style]
+# Colors from herdr's [theme.custom] in config.toml: the label on yellow (#d4c58c), the
+# match in blue (#64aae3). Each entry replaces its whole default, so hint repeats bold. fg is hex, not "black": iTerm's "Use
+# Bright Bold" draws bold palette black as bright black, which is gray.
+hint = { fg = "#000000", bg = "#d4c58c", bold = true }
+highlight = { fg = "#64aae3" }
+# Gray out everything that isn't a match. A color, not dim = true: the backdrop
+# covers matches too, and the highlight's fg replaces a color but can't undo dim.
+backdrop = { fg = "gray" }
