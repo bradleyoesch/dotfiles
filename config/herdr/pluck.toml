@@ -1,0 +1,16 @@
+# Settings for herdr-pluck (https://github.com/rmarganti/herdr-pluck) on prefix+f.
+# Linked to ~/.config/herdr/plugins/config/rmarganti.herdr-pluck/config.toml.
+# Ports the slug regex from fingers.toml. Pluck's built-in url pattern already
+# drops trailing punctuation, so fingers' url regex isn't needed here.
+#
+# Regexes are Rust syntax. A group named `match` copies only that group. For
+# overlapping matches, the lower priority wins. Built-ins: url 10, git-status 15,
+# path 20, git-sha 40, number 60.
+
+# Hyphenated names with a number in them, like branch and workspace names and
+# Jira keys: cadence-1943-mcp-read copies whole, not just 1943. Below path, so a
+# path that contains a slug copies whole.
+[[patterns]]
+name = "slug"
+regex = '\b[A-Za-z][\w.]*(?:-[\w.]+)*-\d[\w.]*(?:-[\w.]+)*\b'
+priority = 25

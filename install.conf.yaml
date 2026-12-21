@@ -69,6 +69,10 @@
     ~/.config/herdr/plugins/config/boesch.open-in/config.toml:
       path: config/herdr/open-in.toml
       create: true
+    # herdr-pluck's settings; the plugin is installed from GitHub (rmarganti/herdr-pluck).
+    ~/.config/herdr/plugins/config/rmarganti.herdr-pluck/config.toml:
+      path: config/herdr/pluck.toml
+      create: true
     ~/.tmux.conf: config/tmux/.tmux.conf
     ~/.vimrc: config/vim/.vimrc
     # nvm auto-installs these into every new node version (fixes globals

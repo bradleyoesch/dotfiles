@@ -122,13 +122,24 @@ description = "move this workspace down"
 # =============================================================================
 
 # --- fingers -----------------------------------------------------------------
-# tmux: tmux-fastcopy on prefix+f. Labels hashes, paths, IPs, and the like in
-# the pane; type a label to copy it. See herdr-plugins/fingers/README.md.
+# tmux: tmux-fastcopy, here on prefix+shift+f while herdr-pluck is on prefix+f.
+# Labels hashes, paths, IPs, and the like in the pane; type a label to copy it.
+# See herdr-plugins/fingers/README.md.
 [[keys.command]]
-key = "prefix+f"
+key = "prefix+shift+f"
 type = "plugin_action"
 command = "boesch.fingers.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
+
+# --- herdr-pluck -------------------------------------------------------------
+# Trying out https://github.com/rmarganti/herdr-pluck in place of fingers.
+# Installed from GitHub with `herdr plugin install rmarganti/herdr-pluck`, not
+# from the prototypes repo. Settings are in config/herdr/pluck.toml.
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "rmarganti.herdr-pluck.pluck"
+description = "label text in the pane to copy it (herdr-pluck)"
 
 # --- open-in -----------------------------------------------------------------
 # Mark the file paths in the focused pane and open the one you pick in your
