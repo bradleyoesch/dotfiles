@@ -60,6 +60,10 @@
     ~/.config/herdr/bin/respawn-pane.sh:
       path: config/herdr/bin/respawn-pane.sh
       create: true
+    # The bell plugin's own settings; bin/setup links the plugin itself.
+    ~/.config/herdr/plugins/config/bell/config.toml:
+      path: config/herdr/bell.toml
+      create: true
     # The fastcopy plugin's own settings; bin/setup links the plugin itself.
     ~/.config/herdr/plugins/config/fastcopy/config.toml:
       path: config/herdr/fastcopy.toml
