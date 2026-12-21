@@ -40,21 +40,20 @@ import os
 import re
 import select
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
 import termios
+import time
+import traceback
 import tty
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import open_in
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    tomllib = None
+tomllib = open_in.tomllib  # None on Python < 3.11 without tomli
+HerdrError = open_in.HerdrError
 
 # Same defaults as tmux-fastcopy's @fastcopy-regex-* options.
 
@@ -73,9 +72,8 @@ STYLE_ERROR = "1;31"
 # --- Configuration -----------------------------------------------------------
 
 
-PATH_REGEX = re.compile(
-    r"(?<![\w/.~@+-])(?:~/|\.{0,2}/)?[\w@.+-]+(?:/[\w@.+-]+)*(?::\d+){0,2}", re.ASCII
-)
+# \w is Unicode, so café/menu.md matches; line and column numbers are ASCII digits.
+PATH_REGEX = re.compile(r"(?<![\w/.~@+-])(?:~/|\.{0,2}/)?[\w@.+-]+(?:/[\w@.+-]+)*(?::[0-9]+){0,2}")
 INPUTS = ("keys", "mouse")
 DECORATIONS = {"underline": "4", "invert": "7", "none": ""}
 KEEP = "keep"  # annotation style: the cell's own style, plus the mark color and decoration
@@ -111,12 +109,7 @@ def load_config():
     Every key is optional. Letters over paths are shown exactly when "keys" is
     an input, and the other panes are always greyed out.
     """
-    data = {}
-    d = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
-    path = os.path.join(d, "config.toml") if d else None
-    if path and tomllib is not None and os.path.exists(path):
-        with open(path, "rb") as f:
-            data = tomllib.load(f)
+    data = open_in.read_settings()
     unknown = set(data) - SETTINGS
     if unknown:
         raise ValueError(f"open-in: unknown setting(s) {', '.join(sorted(unknown))}")
@@ -131,6 +124,10 @@ def load_config():
     order = data.get("order", "alphabetical")
     if order not in ORDERS:
         raise ValueError(f"open-in: order must be one of {', '.join(ORDERS)}, not {order!r}")
+    alphabet = data.get("alphabet", "abcdefghijklmnopqrstuvwxyz")
+    # Typed keys are lowercased, and labels need at least two distinct letters.
+    if not isinstance(alphabet, str) or len(set(alphabet.lower())) != len(alphabet) or len(alphabet) < 2:
+        raise ValueError(f"open-in: alphabet must be two or more different letters, not {alphabet!r}")
     keys = "keys" in inputs
     return {
         "keys": keys,
@@ -138,7 +135,7 @@ def load_config():
         "editor": open_in.editor_from_settings(data),
         "mark_color": parse_color(color) if color else None,
         "mark_decoration": DECORATIONS[deco],
-        "alphabet": data.get("alphabet", "abcdefghijklmnopqrstuvwxyz"),
+        "alphabet": alphabet.lower(),
         "order": order,
     }
 
@@ -403,30 +400,13 @@ class Selector:
 # --- herdr -------------------------------------------------------------------
 
 
-class HerdrError(Exception):
-    pass
-
-
 def herdr(method, **params):
     """Send one request over herdr's socket API and return its result.
 
     The socket answers in well under a millisecond; each `herdr` CLI call
-    costs about 25 ms to start the binary.
+    costs about 25 ms to start the binary. Failures raise HerdrError.
     """
-    with socket.socket(socket.AF_UNIX) as sock:
-        sock.connect(os.environ["HERDR_SOCKET_PATH"])
-        request = {"id": "open-in", "method": method, "params": params}
-        sock.sendall((json.dumps(request) + "\n").encode())
-        buf = b""
-        while not buf.endswith(b"\n"):
-            chunk = sock.recv(65536)
-            if not chunk:
-                break
-            buf += chunk
-    response = json.loads(buf)
-    if "error" in response:
-        raise HerdrError(f"{method}: {response['error'].get('message')}")
-    return response["result"]
+    return open_in.herdr_request(method, params)
 
 
 def read_pane(pane_id, ansi=False):
@@ -480,8 +460,11 @@ def herdr_ui_config():
     )
     ui, accent = {}, None
     if tomllib is not None and os.path.exists(path):
-        with open(path, "rb") as f:
-            data = tomllib.load(f)
+        try:  # herdr reports its own config errors; draw with the defaults
+            with open(path, "rb") as f:
+                data = tomllib.load(f)
+        except (OSError, ValueError):
+            data = {}
         ui = data.get("ui", {})
         accent = data.get("theme", {}).get("custom", {}).get("accent")
     borders = ui.get("pane_borders", "auto")
@@ -516,7 +499,10 @@ def take_snapshot(target):
             return []
 
     texts = {pane_id: read_or_blank(pane_id) for pane_id in [target] + [p for p, _, _ in others]}
-    cwd = herdr("pane.get", pane_id=target)["pane"].get("foreground_cwd")
+    try:  # without it, relative paths resolve against the overlay's own cwd
+        cwd = herdr("pane.get", pane_id=target)["pane"].get("foreground_cwd")
+    except (HerdrError, KeyError, TypeError):
+        cwd = None
     return {
         "target": target,
         "cwd": cwd,
@@ -649,12 +635,20 @@ class Screen:
         self.cells = [[(" ", STYLE_NORMAL)] * cols for _ in range(rows)]
 
     def put(self, x, y, ch, style):
+        if ch < " " or "\x7f" <= ch < "\xa0":  # a tab or BEL would move the cursor or ring
+            ch = " "
         w = max(char_width(ch), 1)
         if not (0 <= y < self.rows and 0 <= x and x + w <= self.cols):
             return
-        self.cells[y][x] = (ch, style)
+        row = self.cells[y]
+        # Blank what is left of a wide char this write cuts in half, so the row keeps its width.
+        if row[x] is None:
+            row[x - 1] = (" ", row[x - 1][1])
+        if x + w < self.cols and row[x + w] is None:
+            row[x + w] = (" ", STYLE_NORMAL)
+        row[x] = (ch, style)
         if w == 2:
-            self.cells[y][x + 1] = None
+            row[x + 1] = None
 
     def text(self, x, y, lines, style, size=None):
         for r, line in enumerate(lines):
@@ -850,21 +844,49 @@ class View:
         return self.screen.render()
 
 
+STALE_SNAPSHOT_SECONDS = 3600
+
+
+def sweep_snapshots(state_dir):
+    """Remove snapshots an overlay never picked up (it failed to start)."""
+    cutoff = time.time() - STALE_SNAPSHOT_SECONDS
+    for name in os.listdir(state_dir):
+        if name.startswith("snapshot-") and name.endswith((".json", ".json.frame")):
+            p = os.path.join(state_dir, name)
+            try:
+                if os.path.getmtime(p) < cutoff:
+                    os.remove(p)
+            except OSError:
+                pass
+
+
 def save_snapshot(target):
     """Snapshot target's tab and render the overlay's first frame.
 
     Returns the snapshot's path; the frame is next to it with .frame added.
+    Both hold the pane's text, so they are private (0600) and uniquely named.
+    Returns None, and saves nothing, when no path on screen exists.
     """
     config = load_config()
     snapshot = take_snapshot(target)
     cols, rows = overlay_size(snapshot["layout"], snapshot["ui"])
-    state_dir = os.environ.get("HERDR_PLUGIN_STATE_DIR") or tempfile.gettempdir()
-    os.makedirs(state_dir, exist_ok=True)
-    path = os.path.join(state_dir, f"snapshot-{os.getpid()}.json")
-    with open(path, "w") as f:
-        json.dump(snapshot, f)
-    with open(path + ".frame", "w") as f:
-        f.write(View(snapshot, config, cols, rows).frame())
+    view = View(snapshot, config, cols, rows)
+    if not view.selector.hints:
+        return None
+    frame = view.frame()
+    state_dir = os.environ.get("HERDR_PLUGIN_STATE_DIR")
+    if state_dir:
+        os.makedirs(state_dir, mode=0o700, exist_ok=True)
+        sweep_snapshots(state_dir)
+    fd, path = tempfile.mkstemp(prefix="snapshot-", suffix=".json", dir=state_dir or None)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(snapshot, f)
+        with os.fdopen(os.open(path + ".frame", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(frame)
+    except BaseException:
+        remove_snapshot(path)
+        raise
     return path
 
 
@@ -878,6 +900,9 @@ def cmd_open():
     if not target:
         sys.exit("open-in: no focused pane to copy from")
     path = save_snapshot(target)
+    if path is None:
+        open_in.notify("No file paths on screen")
+        return
     try:
         herdr(
             "plugin.pane.open",
@@ -898,13 +923,32 @@ def remove_snapshot(path):
             pass
 
 
+def _exit_on_signal(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 class Terminal:
+    """Raw mode and mouse reporting, undone on every exit, including SIGTERM and SIGHUP.
+
+    Signals only wake keys() (it yields "resize"), so no handler writes to the
+    screen while the main loop is drawing.
+    """
+
     def __init__(self, mouse=True):
         self.mouse = mouse
+        self.wake_fd = None
 
     def __enter__(self):
         self.fd = sys.stdin.fileno()
         self.saved = termios.tcgetattr(self.fd)
+        self.wake_fd, self._wake_w = os.pipe()
+        os.set_blocking(self._wake_w, False)
+        self._old_wakeup = signal.set_wakeup_fd(self._wake_w)
+        self._old_handlers = {
+            signal.SIGWINCH: signal.signal(signal.SIGWINCH, lambda *_: None),
+            signal.SIGTERM: signal.signal(signal.SIGTERM, _exit_on_signal),
+            signal.SIGHUP: signal.signal(signal.SIGHUP, _exit_on_signal),
+        }
         tty.setraw(self.fd)
         if self.mouse:
             sys.stdout.write("\x1b[?1003h\x1b[?1006h")  # report clicks and hover, SGR encoding
@@ -912,14 +956,40 @@ class Terminal:
         return self
 
     def __exit__(self, *exc):
-        sys.stdout.write("\x1b[?1006l\x1b[?1003l\x1b[0m\x1b[?25h")
-        sys.stdout.flush()
-        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.saved)
+        try:
+            sys.stdout.write("\x1b[?1006l\x1b[?1003l\x1b[0m\x1b[?25h")
+            sys.stdout.flush()
+        finally:
+            termios.tcsetattr(self.fd, termios.TCSADRAIN, self.saved)
+            signal.set_wakeup_fd(self._old_wakeup)
+            for sig, handler in self._old_handlers.items():
+                signal.signal(sig, handler)
+            os.close(self.wake_fd)
+            os.close(self._wake_w)
+            self.wake_fd = None
+
+    def wait_for_key(self):
+        """The next key or click, skipping pointer motion; None if input closed."""
+        for key in self.keys():
+            if key != "resize" and not (isinstance(key, tuple) and key[0] == "move"):
+                return key
+        return None
 
     def keys(self):
-        """Yield keys: one character, or a name like "esc", "tab", "enter"."""
+        """Yield keys: one character, or a name like "esc", "tab", "enter".
+
+        Also yields ("click", x, y), ("move", x, y), and "resize" when a signal
+        arrived (SIGWINCH).
+        """
         buf = b""
         while True:
+            if self.wake_fd is not None:
+                ready = select.select([self.fd, self.wake_fd], [], [])[0]
+                if self.wake_fd in ready:
+                    os.read(self.wake_fd, 64)
+                    yield "resize"
+                if self.fd not in ready:
+                    continue
             chunk = os.read(self.fd, 64)
             if not chunk:  # the overlay's input closed
                 return
@@ -990,11 +1060,14 @@ def _skip_escape_sequence(buf):
 
 
 def cmd_ui():
-    path = os.environ["OPEN_IN_SNAPSHOT"]
-    with open(path) as f:
-        snapshot = json.load(f)
-    remove_snapshot(path)
-    target = snapshot["target"]
+    path = os.environ.get("OPEN_IN_SNAPSHOT")
+    if not path:
+        raise ValueError("OPEN_IN_SNAPSHOT is not set; open the overlay with the hint action")
+    try:
+        with open(path) as f:
+            snapshot = json.load(f)
+    finally:
+        remove_snapshot(path)
     config = load_config()
     cols, rows = os.get_terminal_size()
     view = View(snapshot, config, cols, rows)
@@ -1006,12 +1079,20 @@ def cmd_ui():
 
     selection = None
     with Terminal(mouse=config["mouse"]) as term:
-        signal.signal(signal.SIGWINCH, redraw)
         redraw()
         for key in term.keys():
             if key in ("esc", "ctrl-c"):
                 break
-            if isinstance(key, tuple) and key[0] == "move":
+            if key == "resize":
+                size = os.get_terminal_size()
+                if size == (cols, rows):
+                    continue
+                cols, rows = size
+                typed = selector.input
+                view = View(snapshot, config, cols, rows)
+                selector = view.selector
+                selector.input = typed
+            elif isinstance(key, tuple) and key[0] == "move":
                 if not view.set_hover(key[1], key[2]):
                     continue  # still over the same path: nothing to redraw
             elif isinstance(key, tuple):
@@ -1034,24 +1115,34 @@ def cmd_ui():
             try:
                 found = open_in.resolve(selection[0], snapshot["cwd"] or os.getcwd())
                 if not found:
-                    raise FileNotFoundError(selection[0])
+                    raise OSError(f"no such file: {selection[0]}")
                 open_in.open_in_editor(*found, template=config["editor"])
-            except (OSError, subprocess.CalledProcessError, FileNotFoundError) as err:
+            except (OSError, ValueError, subprocess.SubprocessError) as err:
+                msg = str(err)[len("open-in: "):] if str(err).startswith("open-in: ") else str(err)
                 sys.stdout.write(
-                    f"\x1b[{rows};1H\x1b[0;{STYLE_ERROR}m open-in: {err} (any key) \x1b[0m\x1b[K"
+                    f"\x1b[{rows};1H\x1b[0;{STYLE_ERROR}m open-in: {msg} (any key) \x1b[0m\x1b[K"
                 )
                 sys.stdout.flush()
-                os.read(term.fd, 64)
+                term.wait_for_key()  # pointer motion must not dismiss it
 
 
 def main():
+    """Run a command. Errors end as one line on stderr (the plugin log for `open`)
+    and a herdr notification, since the overlay closes and takes its output along."""
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "open":
-        cmd_open()
-    elif cmd == "ui":
-        cmd_ui()
-    else:
+    if cmd not in ("open", "ui"):
         sys.exit("usage: hint.py open|ui")
+    try:
+        cmd_open() if cmd == "open" else cmd_ui()
+    except (HerdrError, ValueError, OSError) as err:
+        msg = str(err) if str(err).startswith("open-in:") else f"open-in: {err}"
+        print(msg, file=sys.stderr)
+        open_in.notify(msg)
+        sys.exit(1)
+    except Exception as err:
+        traceback.print_exc()
+        open_in.notify(f"open-in: {type(err).__name__}: {err}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

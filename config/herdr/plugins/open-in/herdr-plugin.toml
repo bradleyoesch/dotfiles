@@ -1,6 +1,6 @@
 id = "open-in"
 name = "Open in"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.9.5"
 description = "Mark file paths in a pane and open the one you click in your editor (Zed by default)"
 platforms = ["macos"]

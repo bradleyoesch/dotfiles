@@ -1,12 +1,23 @@
 """Tests for the open-in plugin. Run: python3 -m unittest -v test_open_in (from this directory)."""
 
+import io
+import json
 import os
 import re
+import shlex
+import socket
+import stat
 import subprocess
+import sys
 import tempfile
-import tomllib
+import threading
 import unittest
 from unittest import mock
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11
+    tomllib = None
 
 import hint
 import open_in
@@ -55,8 +66,22 @@ class ParseTest(Tmp):
         self.assertEqual(open_in.parse("zed://file/x/a.rs:9:2", "/"), ("/x/a.rs", "9", "2"))
 
     def test_other_zed_url_is_rejected(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             open_in.parse("zed://agent?prompt=hi", "/")
+
+    def test_balanced_parentheses_are_kept(self):
+        self.assertEqual(open_in.parse("logs(1)", self.root)[0], os.path.join(self.root, "logs(1)"))
+        self.assertEqual(open_in.parse("(see logs(1))", self.root)[0], os.path.join(self.root, "see logs(1)"))
+        self.assertEqual(open_in.parse("a.rs:3)", self.root), (os.path.join(self.root, "a.rs"), "3", None))
+
+    def test_file_url_with_encoded_parentheses_and_unicode(self):
+        self.assertEqual(open_in.parse("file:///x/a%281%29.rs", "/")[0], "/x/a(1).rs")
+        self.assertEqual(open_in.parse("file:///x/caf%C3%A9.md#L2", "/")[0:2], ("/x/caf\u00e9.md", "2"))
+
+    def test_relative_paths_never_look_like_options(self):
+        # Every path handed to the editor is absolute, so it cannot be read as a flag.
+        self.assertTrue(open_in.parse("-rf", self.root)[0].startswith("/"))
+        self.assertTrue(open_in.parse("--help:3", self.root)[0].startswith("/"))
 
 
 class ResolveTest(Tmp):
@@ -76,6 +101,38 @@ class ResolveTest(Tmp):
 
     def test_no_git_root_fallback_for_absolute_paths(self):
         self.assertIsNone(open_in.resolve("/definitely/not/here.rs", self.root))
+
+    def test_an_empty_target_is_not_the_working_directory(self):
+        # An unset HERDR_PLUGIN_CLICKED_URL used to open the cwd as a folder.
+        for target in ("", "  ", "``", "()"):
+            self.assertIsNone(open_in.resolve(target, self.root), repr(target))
+
+    def test_a_nul_byte_is_just_a_missing_file(self):
+        self.assertIsNone(open_in.resolve("file:///etc/hosts%00.rs", self.root))
+
+
+class GitRootTest(Tmp):
+    def setUp(self):
+        super().setUp()
+        open_in.git_root.cache_clear()
+        self.addCleanup(open_in.git_root.cache_clear)
+
+    def test_missing_git_is_no_root(self):
+        with mock.patch.object(open_in.subprocess, "run", side_effect=FileNotFoundError("git")):
+            self.assertIsNone(open_in.git_root(self.root))
+
+    def test_a_hung_git_is_no_root(self):
+        err = subprocess.TimeoutExpired(["git"], 1)
+        with mock.patch.object(open_in.subprocess, "run", side_effect=err):
+            self.assertIsNone(open_in.git_root(self.root))
+
+    def test_git_runs_once_per_folder(self):
+        # find_paths resolves every token on screen; each miss used to start git.
+        make_tree(self.root, ["a.rs"])
+        real = subprocess.run
+        with mock.patch.object(open_in.subprocess, "run", side_effect=real) as run:
+            hint.find_paths(" ".join(f"v1.{i}.0 x/{i}.rs" for i in range(30)), self.root)
+        self.assertLessEqual(run.call_count, 1)
 
 
 class OpenInEditorTest(Tmp):
@@ -109,6 +166,34 @@ class OpenInEditorTest(Tmp):
             open_in.open_in_editor(os.path.join(self.root, "a.rs"), template=["definitely-not-an-editor-xyz", "{file}"])
         self.assertIn("not on PATH", str(cm.exception))
 
+    def test_dry_run_quotes_paths_with_spaces(self):
+        make_tree(self.root, ["my dir/a b.rs"])
+        path = os.path.join(self.root, "my dir/a b.rs")
+        log = os.path.join(self.root, "log")
+        with mock.patch.dict(os.environ, {"OPEN_IN_DRYRUN": log}), mock.patch.object(open_in, "git_root", return_value=None):
+            open_in.open_in_editor(path, "2")
+        with open(log) as f:
+            self.assertEqual(shlex.split(f.read()), ["zed", f"{path}:2:1"])
+
+    def test_a_failing_editor_is_a_clear_error(self):
+        make_tree(self.root, ["a.rs"])
+        with self.assertRaises(OSError) as cm:
+            open_in.open_in_editor(os.path.join(self.root, "a.rs"), template=["sh", "-c", "echo boom >&2; exit 3"])
+        self.assertIn("boom", str(cm.exception))
+        self.assertIn("3", str(cm.exception))
+
+    def test_a_hung_editor_times_out(self):
+        make_tree(self.root, ["a.rs"])
+        with mock.patch.object(open_in, "EDITOR_TIMEOUT", 0.2), self.assertRaises(OSError) as cm:
+            open_in.open_in_editor(os.path.join(self.root, "a.rs"), template=["sleep", "5"])
+        self.assertIn("did not finish", str(cm.exception))
+
+    def test_an_app_left_running_does_not_hold_the_editor_open(self):
+        # Like an editor CLI that starts the app, which inherits its output.
+        make_tree(self.root, ["a.rs"])
+        with mock.patch.object(open_in, "EDITOR_TIMEOUT", 1):
+            open_in.open_in_editor(os.path.join(self.root, "a.rs"), template=["sh", "-c", "sleep 2 & exit 0"])
+
     def test_link_handler_script(self):
         make_tree(self.root, ["a.rs"])
         log = os.path.join(self.root, "log")
@@ -116,6 +201,47 @@ class OpenInEditorTest(Tmp):
         subprocess.run(["sh", os.path.join(HERE, "handle-link.sh")], env=env, check=True)
         with open(log) as f:
             self.assertTrue(f.read().strip().endswith(f"{self.root}/a.rs:2:1"))
+
+    def test_link_handler_without_a_url_opens_nothing(self):
+        log = os.path.join(self.root, "log")
+        env = dict(os.environ, OPEN_IN_DRYRUN=log)
+        env.pop("HERDR_PLUGIN_CLICKED_URL", None)
+        env.pop("HERDR_PLUGIN_ID", None)
+        r = subprocess.run(["sh", os.path.join(HERE, "handle-link.sh")], env=env, cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(os.path.exists(log))
+
+
+class MainTest(Tmp):
+    def main(self, *args, env=None):
+        err = io.StringIO()
+        with mock.patch.object(sys, "argv", ["open-in", *args]), mock.patch.dict(os.environ, env or {}), \
+                mock.patch.object(open_in, "notify") as notify, mock.patch("sys.stderr", err):
+            try:
+                open_in.main()
+                code = 0
+            except SystemExit as e:
+                code = e.code
+        return code, notify
+
+    def test_errors_exit_without_a_traceback(self):
+        for target in ("zed://agent?prompt=hi", os.path.join(self.root, "missing.rs")):
+            code, _ = self.main(target, env={"HERDR_PLUGIN_CONFIG_DIR": self.root})
+            self.assertIsInstance(code, str, target)
+            self.assertIn("open-in", code)
+
+    @unittest.skipIf(tomllib is None, "needs Python 3.11+ for tomllib")
+    def test_a_failing_editor_exits_cleanly(self):
+        make_tree(self.root, ["a.rs"])
+        with open(os.path.join(self.root, "config.toml"), "w") as f:
+            f.write('editor_command = ["false", "{file}"]')
+        code, _ = self.main(os.path.join(self.root, "a.rs"), env={"HERDR_PLUGIN_CONFIG_DIR": self.root})
+        self.assertIn("false", code)
+
+    def test_errors_notify_when_run_by_herdr(self):
+        _, notify = self.main("zed://agent", env={"HERDR_PLUGIN_CONFIG_DIR": self.root, "HERDR_PLUGIN_ID": "open-in"})
+        notify.assert_called_once()
+        self.assertIn("zed://", notify.call_args[0][0])
 
 
 class BuildCommandTest(unittest.TestCase):
@@ -163,6 +289,13 @@ class FindPathsTest(Tmp):
 
     def test_trailing_period_is_not_part_of_the_path(self):
         self.assertEqual(self.found("It is in src/lib.rs."), ["src/lib.rs"])
+
+    def test_non_ascii_names_match(self):
+        make_tree(self.root, ["docs/caf\u00e9.md", "\u6587\u6863/\u8bf4\u660e.md"])
+        self.assertEqual(
+            self.found("see docs/caf\u00e9.md and \u6587\u6863/\u8bf4\u660e.md:3"),
+            ["docs/caf\u00e9.md", "\u6587\u6863/\u8bf4\u660e.md:3"],
+        )
 
     def test_directories_match(self):
         self.assertEqual(self.found("open src now"), [])  # a bare word has no / or .
@@ -216,11 +349,16 @@ class AnsiTest(unittest.TestCase):
 
 
 class ConfigTest(Tmp):
+    def write(self, toml):
+        with open(os.path.join(self.root, "config.toml"), "w") as f:
+            f.write(toml)
+
     def load(self, toml=None):
         env = {"HERDR_PLUGIN_CONFIG_DIR": self.root}
         if toml is not None:
-            with open(os.path.join(self.root, "config.toml"), "w") as f:
-                f.write(toml)
+            if tomllib is None:
+                self.skipTest("needs Python 3.11+ for tomllib")
+            self.write(toml)
         with mock.patch.dict(os.environ, env):
             return hint.load_config()
 
@@ -243,9 +381,36 @@ class ConfigTest(Tmp):
         self.assertEqual((cfg["mark_color"], cfg["mark_decoration"]), (None, "4"))
 
     def test_without_a_config_dir(self):
-        with mock.patch.dict(os.environ, clear=False):
+        with mock.patch.dict(os.environ, {"HOME": self.root}):
             os.environ.pop("HERDR_PLUGIN_CONFIG_DIR", None)
             self.assertTrue(hint.load_config()["mouse"])
+
+    def test_bad_toml_names_the_file(self):
+        with self.assertRaises(ValueError) as cm:
+            self.load("editor = ")
+        self.assertIn("config.toml", str(cm.exception))
+
+    def test_a_non_table_value_type_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.load('alphabet = 3')
+        with self.assertRaises(ValueError):
+            self.load('alphabet = "a"')
+
+    @unittest.skipIf(tomllib is None, "needs Python 3.11+ for tomllib")
+    def test_a_broken_herdr_config_draws_with_the_defaults(self):
+        path = os.path.join(self.root, "herdr.toml")
+        with open(path, "w") as f:
+            f.write("[ui\n")
+        with mock.patch.dict(os.environ, {"HERDR_CONFIG_PATH": path}):
+            self.assertEqual(hint.herdr_ui_config()["borders"], "auto")
+
+    def test_without_tomllib_the_file_is_ignored_with_a_warning(self):
+        err = io.StringIO()
+        self.write('editor = "sublime"')
+        with mock.patch.object(open_in, "tomllib", None), mock.patch("sys.stderr", err):
+            cfg = self.load()
+        self.assertEqual(cfg["editor"][0], "zed")
+        self.assertIn("3.11", err.getvalue())
 
     def test_keys_decide_whether_there_are_letters(self):
         self.assertTrue(self.load('input = ["keys", "mouse"]')["keys"])
@@ -269,6 +434,9 @@ class ConfigTest(Tmp):
             'editor = "emacs"',
             'editor_command = []',
             'editor_command = "subl"',
+            'editor_command = ["e", "+{line}:{column}", "{file}"]',
+            'editor_command = ["e", "{", "{file}"]',
+            'editor_command = ["e", "{0}"]',
         ):
             with self.assertRaises(ValueError, msg=toml):
                 self.load(toml)
@@ -341,6 +509,23 @@ class ViewTest(Tmp):
         self.assertIn("38;2;100;170;227", frame)  # accent border
 
 
+class ScreenTest(unittest.TestCase):
+    def test_control_characters_cannot_move_the_cursor(self):
+        screen = hint.Screen(6, 1)
+        screen.text(0, 0, ["a\tb\x07\x08c"], hint.STYLE_NORMAL)
+        frame = screen.render()
+        for ch in "\t\x07\x08":
+            self.assertNotIn(ch, frame)
+
+    def test_a_narrow_char_over_half_a_wide_one_keeps_the_row_width(self):
+        for x in (0, 1):
+            screen = hint.Screen(4, 1)
+            screen.text(0, 0, ["\u6587ab"], hint.STYLE_NORMAL)
+            screen.put(x, 0, "x", hint.STYLE_NORMAL)
+            row = [c for c in screen.cells[0] if c is not None]
+            self.assertEqual(sum(hint.char_width(c[0]) for c in row), 4, x)
+
+
 class KeysTest(unittest.TestCase):
     def keys(self, data):
         r, w = os.pipe()
@@ -371,7 +556,190 @@ class KeysTest(unittest.TestCase):
     def test_letters_and_named_keys(self):
         self.assertEqual(self.keys(b"as\r\x7f")[:4], ["a", "s", "enter", "backspace"])
 
+    def test_a_signal_wakeup_is_a_resize(self):
+        r, w = os.pipe()
+        wr, ww = os.pipe()
+        self.addCleanup(os.close, r)
+        self.addCleanup(os.close, wr)
+        self.addCleanup(os.close, ww)
+        os.write(ww, b"\x1c")  # what signal.set_wakeup_fd writes for SIGWINCH
+        os.write(w, b"a")
+        os.close(w)
+        term = hint.Terminal()
+        term.fd, term.wake_fd = r, wr
+        self.assertEqual(list(term.keys())[:2], ["resize", "a"])
 
+    def test_waiting_for_a_key_ignores_pointer_motion(self):
+        r, w = os.pipe()
+        self.addCleanup(os.close, r)
+        os.write(w, b"\x1b[<35;5;2M\x1b[<35;6;2M\x1b[<0;6;2mq")
+        os.close(w)
+        term = hint.Terminal()
+        term.fd = r
+        self.assertEqual(term.wait_for_key(), "q")
+        self.assertIsNone(term.wait_for_key())  # input closed
+
+
+class FakeHerdr:
+    """A herdr socket that answers each request with the given reply bytes."""
+
+    def __init__(self, test, reply):
+        d = tempfile.mkdtemp(dir="/tmp")
+        test.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        self.path = os.path.join(d, "s")
+        self.server = socket.socket(socket.AF_UNIX)
+        self.server.bind(self.path)
+        self.server.listen(1)
+        test.addCleanup(self.server.close)
+        self.requests = []
+
+        def serve():
+            conn, _ = self.server.accept()
+            with conn:
+                self.requests.append(json.loads(conn.makefile().readline()))
+                if reply is not None:
+                    conn.sendall(reply)
+
+        threading.Thread(target=serve, daemon=True).start()
+
+
+class HerdrTest(unittest.TestCase):
+    def call(self, reply, **env):
+        fake = FakeHerdr(self, reply)
+        with mock.patch.dict(os.environ, dict(HERDR_SOCKET_PATH=fake.path, **env)):
+            return hint.herdr("pane.get", pane_id="p1"), fake
+
+    def test_result(self):
+        result, fake = self.call(b'{"id":"x","result":{"pane":{}}}\n')
+        self.assertEqual(result, {"pane": {}})
+        self.assertEqual(fake.requests[0]["params"], {"pane_id": "p1"})
+
+    def test_error_response(self):
+        with self.assertRaises(hint.HerdrError) as cm:
+            self.call(b'{"id":"x","error":{"code":"nope","message":"no pane"}}\n')
+        self.assertIn("no pane", str(cm.exception))
+
+    def test_closed_without_a_reply(self):
+        with self.assertRaises(hint.HerdrError):
+            self.call(b"")
+
+    def test_no_socket(self):
+        with mock.patch.dict(os.environ, {}), self.assertRaises(hint.HerdrError):
+            os.environ.pop("HERDR_SOCKET_PATH", None)
+            hint.herdr("ping")
+
+    def test_a_silent_server_times_out(self):
+        fake = FakeHerdr(self, None)
+        with mock.patch.dict(os.environ, HERDR_SOCKET_PATH=fake.path), \
+                mock.patch.object(open_in, "HERDR_TIMEOUT", 0.2), self.assertRaises(hint.HerdrError):
+            hint.herdr("ping")
+
+    def test_notify_never_raises(self):
+        with mock.patch.dict(os.environ, {}):
+            os.environ.pop("HERDR_SOCKET_PATH", None)
+            open_in.notify("open-in: something broke")
+
+
+class SnapshotTest(Tmp):
+    def save(self, view=None):
+        make_tree(self.root, ["a.rs"])
+        snap = snapshot(self.root, ["hi a.rs"])
+        env = {"HERDR_PLUGIN_STATE_DIR": self.root, "HERDR_PLUGIN_CONFIG_DIR": self.root}
+        with mock.patch.dict(os.environ, env), mock.patch.object(hint, "take_snapshot", return_value=snap):
+            if view:
+                with mock.patch.object(hint, "View", side_effect=view):
+                    return hint.save_snapshot("p1")
+            return hint.save_snapshot("p1")
+
+    def test_snapshot_files_are_private_and_unique(self):
+        a, b = self.save(), self.save()
+        self.assertNotEqual(a, b)
+        for p in (a, a + ".frame"):
+            self.assertEqual(stat.S_IMODE(os.stat(p).st_mode), 0o600, p)
+
+    def test_a_render_failure_leaves_no_files(self):
+        with self.assertRaises(RuntimeError):
+            self.save(view=RuntimeError("boom"))
+        self.assertEqual([f for f in os.listdir(self.root) if f.startswith("snapshot")], [])
+
+    def test_a_write_failure_leaves_no_files(self):
+        with mock.patch.object(hint.os, "fdopen", side_effect=[mock.DEFAULT, OSError("disk full")], wraps=os.fdopen):
+            with self.assertRaises(OSError):
+                self.save()
+        self.assertEqual([f for f in os.listdir(self.root) if f.startswith("snapshot")], [])
+
+    def test_stale_snapshots_are_swept(self):
+        old = os.path.join(self.root, "snapshot-old.json")
+        for p in (old, old + ".frame"):
+            open(p, "w").close()
+            os.utime(p, (0, 0))
+        self.save()
+        self.assertFalse(os.path.exists(old))
+        self.assertFalse(os.path.exists(old + ".frame"))
+
+    def test_the_ui_removes_an_unreadable_snapshot(self):
+        path = os.path.join(self.root, "snapshot-x.json")
+        for p, body in ((path, "{not json"), (path + ".frame", "")):
+            with open(p, "w") as f:
+                f.write(body)
+        with mock.patch.dict(os.environ, OPEN_IN_SNAPSHOT=path), self.assertRaises(ValueError):
+            hint.cmd_ui()
+        self.assertFalse(os.path.exists(path))
+        self.assertFalse(os.path.exists(path + ".frame"))
+
+    def test_no_paths_means_no_snapshot_and_no_overlay(self):
+        snap = snapshot(self.root, ["nothing to open here"])
+        env = {"HERDR_PLUGIN_STATE_DIR": self.root, "HERDR_PLUGIN_CONFIG_DIR": self.root, "HERDR_PANE_ID": "p1"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(hint, "take_snapshot", return_value=snap), \
+                mock.patch.object(hint, "herdr") as herdr, mock.patch.object(open_in, "notify") as notify:
+            hint.cmd_open()
+        herdr.assert_not_called()
+        notify.assert_called_once()
+        self.assertEqual([f for f in os.listdir(self.root) if f.startswith("snapshot")], [])
+
+    def test_take_snapshot_survives_a_missing_cwd(self):
+        layout = snapshot(self.root, [])["layout"]
+
+        def fake(method, **params):
+            if method == "pane.layout":
+                return {"layout": layout}
+            if method == "pane.read":
+                return {"read": {"text": "hi"}}
+            raise hint.HerdrError("pane.get: gone")
+
+        with mock.patch.object(hint, "herdr", side_effect=fake), \
+                mock.patch.object(hint, "herdr_ui_config", return_value=snapshot("", [])["ui"]):
+            snap = hint.take_snapshot("p1")
+        self.assertIsNone(snap["cwd"])
+        self.assertEqual(snap["lines"], ["hi"])
+
+
+class HintMainTest(unittest.TestCase):
+    def run_main(self, cmd, error):
+        err = io.StringIO()
+        target = "cmd_open" if cmd == "open" else "cmd_ui"
+        with mock.patch.object(sys, "argv", ["hint.py", cmd]), mock.patch.object(hint, target, side_effect=error), \
+                mock.patch.object(open_in, "notify") as notify, mock.patch("sys.stderr", err), \
+                self.assertRaises(SystemExit) as cm:
+            hint.main()
+        return cm.exception.code, notify, err.getvalue()
+
+    def test_errors_are_one_line_and_notified(self):
+        for cmd in ("open", "ui"):
+            code, notify, err = self.run_main(cmd, hint.HerdrError("pane.layout: no pane"))
+            self.assertEqual(code, 1)
+            self.assertIn("open-in: pane.layout: no pane", err)
+            self.assertNotIn("Traceback", err)
+            notify.assert_called_once()
+
+    def test_unexpected_errors_keep_the_traceback_in_the_log(self):
+        code, notify, err = self.run_main("open", KeyError("boom"))
+        self.assertEqual(code, 1)
+        self.assertIn("Traceback", err)
+        notify.assert_called_once()
+
+
+@unittest.skipIf(tomllib is None, "needs Python 3.11+ for tomllib")
 class ManifestTest(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(HERE, "herdr-plugin.toml"), "rb") as f:
