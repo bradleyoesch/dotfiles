@@ -40,8 +40,8 @@ previous_tab = "prefix+ctrl+p"
 # prefix+shift+g runs bin/new-worktree.sh instead (see [[keys.command]] below)
 new_worktree = ""
 new_workspace = "prefix+shift+s"
-# Open an existing worktree, such as one in .worktrees, grouped under its repo
-open_worktree = "prefix+shift+o"
+# prefix+shift+o is open-in (see [[keys.command]] below)
+open_worktree = ""
 
 # Already the same as tmux / pain-control by default:
 #   c new tab, x close pane, z zoom,
@@ -134,7 +134,7 @@ description = "label text in the pane to copy it, like tmux-fastcopy"
 # Mark the file paths in the focused pane and open the one you pick in your
 # editor (Zed by default). See plugins/open-in.
 [[keys.command]]
-key = "prefix+o"
+key = "prefix+shift+o"
 type = "plugin_action"
 command = "bradleyoesch.open-in.hint"
 description = "mark file paths in the pane and open one in your editor"

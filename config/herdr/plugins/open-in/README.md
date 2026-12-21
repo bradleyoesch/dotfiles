@@ -37,7 +37,7 @@ Bind the action in herdr's `config.toml`, then run `herdr server reload-config`:
 
 ```toml
 [[keys.command]]
-key = "prefix+o"
+key = "prefix+shift+o"
 type = "plugin_action"
 command = "bradleyoesch.open-in.hint"
 description = "mark file paths in the pane and open one in your editor"
