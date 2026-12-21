@@ -613,7 +613,7 @@ def wait_for_close(fd, lab, redraw):
 def ui():
     fd = sys.stdin.fileno()
     if not os.isatty(fd):
-        sys.exit("theme-lab: the ui entrypoint needs a terminal. Run the theme-lab.open action in Herdr.")
+        sys.exit("theme-lab: the ui entrypoint needs a terminal. Run the bradleyoesch.theme-lab.open action in Herdr.")
     lab = Lab(config_path())
     saved_tty = termios.tcgetattr(fd)
     for sig in (signal.SIGTERM, signal.SIGHUP):
@@ -645,7 +645,7 @@ def ui():
 def open_popup():
     code, out = herdr(
         "plugin", "pane", "open",
-        "--plugin", os.environ.get("HERDR_PLUGIN_ID", "theme-lab"),
+        "--plugin", os.environ.get("HERDR_PLUGIN_ID", "bradleyoesch.theme-lab"),
         "--entrypoint", "ui",
     )
     if code != 0:

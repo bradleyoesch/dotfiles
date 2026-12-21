@@ -29,7 +29,7 @@ Bind the action in herdr's `config.toml`, then run `herdr server reload-config`:
 [[keys.command]]
 key = "prefix+t"
 type = "plugin_action"
-command = "theme-lab.open"
+command = "bradleyoesch.theme-lab.open"
 description = "edit theme colors in the browser"
 ```
 
@@ -90,7 +90,7 @@ The editor's server listens on `127.0.0.1` only, and runs only while the popup i
 ## Troubleshooting
 
 * Nothing happens when you press the key: see the plugin's runs and errors with
-  `herdr plugin log list --plugin theme-lab`.
+  `herdr plugin log list --plugin bradleyoesch.theme-lab`.
 * "close the open Herdr popup or dialog": another popup is open. Close it and press the key again.
 * "bad or missing token": open the link the popup shows, with its `#token=...` part.
 * "config.toml sets theme outside a [theme] table": the config uses `theme.name = ...` or
@@ -104,7 +104,7 @@ The editor's server listens on `127.0.0.1` only, and runs only while the popup i
 ## Uninstall
 
 ```sh
-herdr plugin uninstall theme-lab
+herdr plugin uninstall bradleyoesch.theme-lab
 ```
 
 Then remove the `[[keys.command]]` binding from `config.toml`. The theme you saved stays in

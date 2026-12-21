@@ -1053,7 +1053,7 @@ def cmd_open():
     try:
         herdr(
             "plugin.pane.open",
-            plugin_id=os.environ.get("HERDR_PLUGIN_ID", "fastcopy"),
+            plugin_id=os.environ.get("HERDR_PLUGIN_ID", "bradleyoesch.fastcopy"),
             entrypoint="ui",
             env={"FASTCOPY_SNAPSHOT": path},
         )
@@ -1150,7 +1150,7 @@ def write_out(text):
 def cmd_ui():
     path = os.environ.get("FASTCOPY_SNAPSHOT")
     if not path:
-        raise HerdrError("FASTCOPY_SNAPSHOT isn't set; the fastcopy.open action opens this overlay")
+        raise HerdrError("FASTCOPY_SNAPSHOT isn't set; the bradleyoesch.fastcopy.open action opens this overlay")
     snapshot = load_snapshot(path)
     target = snapshot["target"]
     config = load_config(config_path())
@@ -1214,7 +1214,7 @@ def cmd_ui():
 def fail(message):
     """Report an error where the user sees it, then exit.
 
-    stderr ends up in `herdr plugin log list --plugin fastcopy` for the action;
+    stderr ends up in `herdr plugin log list --plugin bradleyoesch.fastcopy` for the action;
     the overlay's pane closes when it exits, so the notification is what shows.
     """
     print(f"fastcopy: {message}", file=sys.stderr)

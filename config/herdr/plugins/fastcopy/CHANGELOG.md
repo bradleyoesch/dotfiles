@@ -2,7 +2,10 @@
 
 ## 0.2.0
 
-* Errors show as a herdr notification and in `herdr plugin log list --plugin fastcopy`,
+* The plugin's id is now `bradleyoesch.fastcopy`, so its action is `bradleyoesch.fastcopy.open` and its config
+  folder is `~/.config/herdr/plugins/config/bradleyoesch.fastcopy`. Unlink the old `fastcopy`, link the folder
+  again, and update the key binding.
+* Errors show as a herdr notification and in `herdr plugin log list --plugin bradleyoesch.fastcopy`,
   not as a traceback. A bad `config.toml` names the file and the key, and wrong types
   such as `alphabet = 5` or unbalanced quotes in `action` are caught before the overlay opens.
 * The default action on Linux, `xclip` or `xsel`, no longer hangs the overlay. Their

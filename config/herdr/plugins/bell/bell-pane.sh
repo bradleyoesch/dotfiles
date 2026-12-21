@@ -55,7 +55,7 @@ esac
 
 # setting KEY DEFAULT: the value of a top-level `key = "value"` or `key = 600`
 # line in the config file, or DEFAULT when it is missing or empty.
-config="${HERDR_BELL_CONFIG:-${HERDR_PLUGIN_CONFIG_DIR:-$HOME/.config/herdr/plugins/config/bell}/config.toml}"
+config="${HERDR_BELL_CONFIG:-${HERDR_PLUGIN_CONFIG_DIR:-$HOME/.config/herdr/plugins/config/bradleyoesch.bell}/config.toml}"
 setting() {
   v=
   if [ -f "$config" ]; then

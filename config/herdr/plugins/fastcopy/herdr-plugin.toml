@@ -1,4 +1,4 @@
-id = "fastcopy"
+id = "bradleyoesch.fastcopy"
 name = "Fastcopy"
 version = "0.2.0"
 min_herdr_version = "0.9.5"
@@ -9,7 +9,7 @@ platforms = ["macos", "linux"]
 #   [[keys.command]]
 #   key = "prefix+f"
 #   type = "plugin_action"
-#   command = "fastcopy.open"
+#   command = "bradleyoesch.fastcopy.open"
 [[actions]]
 id = "open"
 title = "Fastcopy"

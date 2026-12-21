@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+* The plugin's id is now `bradleyoesch.theme-lab`, so its action is `bradleyoesch.theme-lab.open` and its config
+  folder is `~/.config/herdr/plugins/config/bradleyoesch.theme-lab`. Unlink the old `theme-lab`, link the folder
+  again, and update the key binding.
 * Licensed under MIT.
 * The editor's link has a per-session token, and the server refuses requests without it or with
   another `Host`. The link uses `127.0.0.1` instead of `localhost`, so saved preview settings reset

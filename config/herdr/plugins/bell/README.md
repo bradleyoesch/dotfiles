@@ -44,7 +44,7 @@ The sidebar shows the `♪` through the `$rang` token in the `[ui.sidebar.agents
 ## Settings
 
 Settings are optional, and live in `config.toml` in the plugin's config directory
-(`herdr plugin config-dir bell`, `~/.config/herdr/plugins/config/bell/` by default). In these
+(`herdr plugin config-dir bradleyoesch.bell`, `~/.config/herdr/plugins/config/bradleyoesch.bell/` by default). In these
 dotfiles it is linked to `config/herdr/bell.toml`.
 
 | Key | Default | What it does |
@@ -98,7 +98,7 @@ form:
 ## Toggle a bell per pane
 
 By itself, the plugin only rings when an agent blocks. To also ring when a pane's agent finishes a
-turn, bind the `bell.toggle` action to a key in herdr's `config.toml`. Pressing it turns the bell on
+turn, bind the `bradleyoesch.bell.toggle` action to a key in herdr's `config.toml`. Pressing it turns the bell on
 for the focused pane, and pressing it again turns it off. A pane with its bell on shows a grey `♪` in the sidebar,
 and the workspace's row shows one while any of its panes has the bell on.
 
@@ -110,7 +110,7 @@ and the workspace's row shows one while any of its panes has the bell on.
 [[keys.command]]
 key = "prefix+shift+b"
 type = "plugin_action"
-command = "bell.toggle"
+command = "bradleyoesch.bell.toggle"
 description = "toggle a bell for this pane's agent"
 ```
 
@@ -120,7 +120,7 @@ To toggle the bell for a pane other than the focused one, such as from a script,
 `bell-pane.sh` from the plugin's folder with the pane's ID:
 
 ```sh
-"$(herdr plugin list | sed -n 's/^- bell .*\[local:\(.*\)\]$/\1/p')/bell-pane.sh" w1:p2
+"$(herdr plugin list | sed -n 's/^- bradleyoesch\.bell .*\[local:\(.*\)\]$/\1/p')/bell-pane.sh" w1:p2
 ```
 
 Scripts that must not flip the bell the wrong way can say which state they want:
@@ -138,7 +138,7 @@ Scripts that must not flip the bell the wrong way can say which state they want:
 ## Troubleshooting
 
 * herdr logs each run of the plugin, with its exit code and output:
-  `herdr plugin log list --plugin bell --limit 20`.
+  `herdr plugin log list --plugin bradleyoesch.bell --limit 20`.
 * Each pane with its bell on has a loop whose PID is in `$TMPDIR/herdr-bell/<pane>.pid`, with `:`
   written as `_`. `bell-pane.sh --off PANE` stops it and clears its sidebar tokens.
 * No sound: check that `afplay "$sound"` plays from a shell, and that `command` and `sound` in
@@ -156,10 +156,10 @@ They stub `herdr`, `lsappinfo` and the sound command, so nothing plays. They tak
 ## Remove
 
 ```sh
-herdr plugin uninstall bell   # or: herdr plugin unlink bell
+herdr plugin uninstall bradleyoesch.bell   # or: herdr plugin unlink bradleyoesch.bell
 ```
 
-Then remove the `bell.toggle` key and the `$bell` and `$rang` tokens from herdr's `config.toml`, and
+Then remove the `bradleyoesch.bell.toggle` key and the `$bell` and `$rang` tokens from herdr's `config.toml`, and
 the plugin's config directory if you made one.
 
 ## Files

@@ -178,16 +178,23 @@ for agent in claude codex; do
 done
 
 # herdr plugins kept in this repo, one per config/herdr/plugins/<name> folder.
-# Linking registers the folder itself, so edits take effect without relinking.
+# Linking registers the folder itself, so edits take effect without relinking,
+# except a change to the manifest's id: a folder linked under another id is
+# unlinked and linked again.
 herdr_plugins="$(herdr plugin list)"
 for plugin_dir in "$DOTFILES_DIR"/config/herdr/plugins/*/; do
     plugin_dir="${plugin_dir%/}"
-    plugin="$(basename "$plugin_dir")"
-    if grep -qF "[local:$plugin_dir]" <<< "$herdr_plugins"; then
-        info "herdr $plugin plugin already linked, skipping"
+    plugin_id="$(sed -n -e '/^\[/q' -e 's/^id = "\(.*\)"$/\1/p' "$plugin_dir/herdr-plugin.toml")"
+    linked_as="$(sed -n "s|^- \([^ ]*\) .*\[local:$plugin_dir\]\$|\1|p" <<< "$herdr_plugins")"
+    if [ "$linked_as" = "$plugin_id" ]; then
+        info "herdr $plugin_id plugin already linked, skipping"
         continue
     fi
-    info "Linking herdr $plugin plugin..."
+    if [ -n "$linked_as" ]; then
+        info "Unlinking herdr $linked_as plugin, which is now $plugin_id..."
+        herdr plugin unlink "$linked_as" >/dev/null
+    fi
+    info "Linking herdr $plugin_id plugin..."
     herdr plugin link "$plugin_dir" >/dev/null
     success "Done!"
 done

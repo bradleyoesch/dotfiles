@@ -1,6 +1,6 @@
 # Settings for the open-in herdr plugin (config/herdr/plugins/open-in), which marks
 # file paths in a pane and opens the one you pick in your editor, on prefix+o.
-# Linked to ~/.config/herdr/plugins/config/open-in/config.toml.
+# Linked to ~/.config/herdr/plugins/config/bradleyoesch.open-in/config.toml.
 # Every key is optional; see plugins/open-in/README.md for the settings and defaults.
 
 # Type a label or click.

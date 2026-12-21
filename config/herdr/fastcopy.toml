@@ -1,6 +1,6 @@
 # Settings for the fastcopy herdr plugin (config/herdr/plugins/fastcopy), the
 # tmux-fastcopy port on prefix+f. Linked to
-# ~/.config/herdr/plugins/config/fastcopy/config.toml.
+# ~/.config/herdr/plugins/config/bradleyoesch.fastcopy/config.toml.
 # Every key is optional; see plugins/fastcopy/README.md for the defaults.
 
 # Labels in reading order instead.

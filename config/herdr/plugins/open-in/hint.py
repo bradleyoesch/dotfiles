@@ -906,7 +906,7 @@ def cmd_open():
     try:
         herdr(
             "plugin.pane.open",
-            plugin_id=os.environ.get("HERDR_PLUGIN_ID", "open-in"),
+            plugin_id=os.environ.get("HERDR_PLUGIN_ID", "bradleyoesch.open-in"),
             entrypoint="ui",
             env={"OPEN_IN_SNAPSHOT": path},
         )

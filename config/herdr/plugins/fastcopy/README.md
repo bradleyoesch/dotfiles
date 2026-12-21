@@ -46,13 +46,13 @@ Then bind the action in herdr's `config.toml`:
 [[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
-command = "fastcopy.open"
+command = "bradleyoesch.fastcopy.open"
 ```
 
 ## Configure
 
 Put settings in `config.toml` in the plugin's config folder. Run
-`herdr plugin config-dir fastcopy` to print that folder. Every key is optional.
+`herdr plugin config-dir bradleyoesch.fastcopy` to print that folder. Every key is optional.
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ doesn't resize the target pane's terminal, so its text stays the same.
   shows its exit code and stderr:
 
   ```sh
-  herdr plugin log list --plugin fastcopy --limit 5
+  herdr plugin log list --plugin bradleyoesch.fastcopy --limit 5
   ```
 
   A bad setting in `config.toml` also shows up as a notification that names

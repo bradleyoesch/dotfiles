@@ -79,7 +79,7 @@ def read_settings():
     Bad TOML is a ValueError naming the file. Without tomllib (Python < 3.11) or
     the tomli package, the file is ignored with a warning, so the defaults still work.
     """
-    d = os.environ.get("HERDR_PLUGIN_CONFIG_DIR") or os.path.expanduser("~/.config/herdr/plugins/config/open-in")
+    d = os.environ.get("HERDR_PLUGIN_CONFIG_DIR") or os.path.expanduser("~/.config/herdr/plugins/config/bradleyoesch.open-in")
     path = os.path.join(d, "config.toml")
     if not os.path.exists(path):
         return {}

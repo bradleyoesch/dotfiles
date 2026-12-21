@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+* The plugin's id is now `bradleyoesch.bell`, so its action is `bradleyoesch.bell.toggle` and its config
+  folder is `~/.config/herdr/plugins/config/bradleyoesch.bell`. Unlink the old `bell`, link the folder
+  again, and update the key binding.
 * Licensed under MIT.
 * A pane's bell turns off when the pane closes. Before, its loop waited on the closed pane forever.
 * A sound command that fails, or a missing sound file, no longer turns the bell off after its first ring.

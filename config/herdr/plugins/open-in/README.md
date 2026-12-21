@@ -39,7 +39,7 @@ Bind the action in herdr's `config.toml`, then run `herdr server reload-config`:
 [[keys.command]]
 key = "prefix+o"
 type = "plugin_action"
-command = "open-in.hint"
+command = "bradleyoesch.open-in.hint"
 description = "mark file paths in the pane and open one in your editor"
 ```
 
@@ -64,7 +64,7 @@ The file opens in the project for its git root, so each worktree stays its own p
 
 ## Settings
 
-Put settings in `config.toml` in the plugin's config folder (`herdr plugin config-dir open-in`).
+Put settings in `config.toml` in the plugin's config folder (`herdr plugin config-dir bradleyoesch.open-in`).
 Every key is optional. The values below are the defaults.
 
 ```toml
@@ -87,7 +87,7 @@ order = "alphabetical"         # top-down | bottom-up | alphabetical
 | `alphabet`, `order` | The label letters, and how they are handed out. `alphabet` needs two or more different letters; uppercase is lowercased. |
 
 Unknown settings, invalid values and bad TOML are rejected before the overlay opens. The error
-names the file and shows as a herdr notification and in `herdr plugin log list --plugin open-in`.
+names the file and shows as a herdr notification and in `herdr plugin log list --plugin bradleyoesch.open-in`.
 An `editor_command` placeholder other than the five above, such as `{column}`, is an error too.
 
 ## Link clicks
@@ -130,7 +130,7 @@ append the command there.
 
 ## Troubleshooting
 
-* Nothing happens on the key: run `herdr plugin log list --plugin open-in --limit 5`. Each run
+* Nothing happens on the key: run `herdr plugin log list --plugin bradleyoesch.open-in --limit 5`. Each run
   shows its exit code and stderr.
 * A path is not marked: it must exist under the pane's working directory or its git root, and
   fit on one row.

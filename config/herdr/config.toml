@@ -127,7 +127,7 @@ description = "move this workspace down"
 [[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
-command = "fastcopy.open"
+command = "bradleyoesch.fastcopy.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
 
 # --- open-in -----------------------------------------------------------------
@@ -136,7 +136,7 @@ description = "label text in the pane to copy it, like tmux-fastcopy"
 [[keys.command]]
 key = "prefix+o"
 type = "plugin_action"
-command = "open-in.hint"
+command = "bradleyoesch.open-in.hint"
 description = "mark file paths in the pane and open one in your editor"
 
 # --- theme-lab ---------------------------------------------------------------
@@ -144,7 +144,7 @@ description = "mark file paths in the pane and open one in your editor"
 [[keys.command]]
 key = "prefix+t"
 type = "plugin_action"
-command = "theme-lab.open"
+command = "bradleyoesch.theme-lab.open"
 description = "edit theme colors in the browser"
 
 # --- bell --------------------------------------------------------------------
@@ -159,7 +159,7 @@ description = "edit theme colors in the browser"
 [[keys.command]]
 key = "prefix+shift+b"
 type = "plugin_action"
-command = "bell.toggle"
+command = "bradleyoesch.bell.toggle"
 description = "toggle a bell for this pane's agent"
 
 [ui.sound]

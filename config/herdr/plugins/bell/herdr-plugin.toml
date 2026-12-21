@@ -1,4 +1,4 @@
-id = "bell"
+id = "bradleyoesch.bell"
 name = "Bell"
 version = "0.2.0"
 min_herdr_version = "0.9.5"
@@ -21,7 +21,7 @@ command = ["sh", "pane-closed.sh"]
 #   [[keys.command]]
 #   key = "prefix+shift+b"
 #   type = "plugin_action"
-#   command = "bell.toggle"
+#   command = "bradleyoesch.bell.toggle"
 # Turns the focused pane's bell on or off. While it is on, the bell also rings
 # each time the pane's agent finishes a turn.
 [[actions]]

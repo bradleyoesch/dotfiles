@@ -2,7 +2,10 @@
 
 ## 0.2.0
 
-* Errors show as a herdr notification and in `herdr plugin log list --plugin open-in`,
+* The plugin's id is now `bradleyoesch.open-in`, so its action is `bradleyoesch.open-in.hint` and its config
+  folder is `~/.config/herdr/plugins/config/bradleyoesch.open-in`. Unlink the old `open-in`, link the folder
+  again, and update the key binding.
+* Errors show as a herdr notification and in `herdr plugin log list --plugin bradleyoesch.open-in`,
   not as a traceback. This covers link clicks, the hint key, and the overlay, whose own
   output is lost when it closes. A bad `config.toml` names the file.
 * A link click with no URL no longer opens the working directory in the editor.
