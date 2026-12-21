@@ -54,6 +54,9 @@ tab_bar_position = "bottom"
 hide_tab_bar_when_single_tab = true
 # Colored dots for blocked, working, done, and idle instead of distinct icons
 status_indicators = "dots"
+# Frame a lone pane too, so every pane always has a border (default "auto" only
+# draws borders on split panes).
+pane_borders = "always"
 
 # tmux: bind \' ... "/clear" in Claude/Codex, C-u C-l elsewhere
 [[keys.command]]
