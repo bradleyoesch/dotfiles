@@ -60,9 +60,31 @@ The environment variables `HERDR_BELL_CMD` and `HERDR_BELL_TERMINAL` override `c
 `terminal`, for testing. Set them in the environment herdr's server runs in. `HERDR_BELL_CONFIG`
 points at a different config file.
 
-The colors are not here. They are the `fg` and `bold` of the `$rang` token in the
-`[ui.sidebar.agents]` and `[ui.sidebar.spaces]` rows of herdr's `config.toml`. The grey `$bell`
-token has no color, so it takes the theme's muted text color.
+## Sidebar icon
+
+The `♪` shows only if a row in herdr's `config.toml` names the tokens. Without them the sound still
+plays, and there is no icon. `bell-pane.sh` sets two tokens:
+
+* `$bell`: the grey icon, while a pane's bell is on.
+* `$rang`: the yellow icon, for `rang_seconds` after it rings.
+
+Add them to the agent rows, and to the workspace rows if you want the icon there too:
+
+```toml
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace", "tab"], ["$rang", "$bell", "terminal_title_stripped"]]
+
+[ui.sidebar.spaces]
+rows = [["$rang", "$bell", "state_icon", "workspace"], ["branch"]]
+```
+
+These tables are herdr's, so they can't live in the plugin's `config.toml`. The grey `$bell` token
+has no color, so it takes the theme's muted text color. To color `$rang`, give it an `fg` in `#rrggbb`
+form:
+
+```toml
+{ token = "$rang", fg = "#d4c58c", bold = true }
+```
 
 ## Toggle a bell per pane
 
