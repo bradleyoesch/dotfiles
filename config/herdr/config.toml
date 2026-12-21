@@ -59,6 +59,11 @@ status_indicators = "dots"
 # draws borders on split panes).
 pane_borders = "always"
 
+# =============================================================================
+# Key commands
+# Shell scripts and popups from bin/. Plugin key commands are in Plugins below.
+# =============================================================================
+
 # tmux: bind \' ... "/clear" in Claude/Codex, C-u C-l elsewhere
 [[keys.command]]
 key = "prefix+'"
@@ -73,16 +78,6 @@ key = "prefix+shift+n"
 type = "shell"
 command = "~/.config/herdr/bin/respawn-pane.sh"
 description = "replace the pane with a fresh shell in the same folder"
-
-# Bell for one pane, toggled on and off: rings when its agent finishes or needs
-# input, and shows a bold yellow ♪ in the sidebar. herdr's own sound below can't be turned
-# on per pane or mid-session. The bell plugin (plugins/bell) also rings once for
-# any agent that blocks on an approval or question, with the pane's bell on or off.
-[[keys.command]]
-key = "prefix+shift+b"
-type = "shell"
-command = "~/.config/herdr/bin/bell-pane.sh"
-description = "toggle a bell for this pane's agent"
 
 # Worktrees go in <repo root>/.worktrees/<branch>, not [worktrees] directory,
 # which is one folder for every repo.
@@ -120,6 +115,13 @@ type = "shell"
 command = "~/.config/herdr/bin/move-workspace.sh next"
 description = "move this workspace down"
 
+# =============================================================================
+# Plugins (config/herdr/plugins/<name>, each with its own README)
+# A plugin's key command sits under its heading. Plugin settings, if any, are in
+# config/herdr/<name>.toml, linked to ~/.config/herdr/plugins/config/<name>/config.toml.
+# =============================================================================
+
+# --- fastcopy ----------------------------------------------------------------
 # tmux: tmux-fastcopy on prefix+f. Labels hashes, paths, IPs, and the like in
 # the pane; type a label to copy it. See plugins/fastcopy/README.md.
 [[keys.command]]
@@ -128,6 +130,7 @@ type = "plugin_action"
 command = "fastcopy.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
 
+# --- open-in -----------------------------------------------------------------
 # Mark the file paths in the focused pane and open the one you pick in your
 # editor (Zed by default). See plugins/open-in.
 [[keys.command]]
@@ -136,12 +139,28 @@ type = "plugin_action"
 command = "open-in.hint"
 description = "mark file paths in the pane and open one in your editor"
 
+# --- theme-lab ---------------------------------------------------------------
 # Edit [theme] colors in a browser preview of herdr. See plugins/theme-lab.
 [[keys.command]]
 key = "prefix+t"
 type = "plugin_action"
 command = "theme-lab.open"
 description = "edit theme colors in the browser"
+
+# --- bell --------------------------------------------------------------------
+# The plugin rings when an agent blocks. The key below also rings when a pane's agent
+# finishes, and the sidebar rows show the bell's icon. herdr's own sound is off because
+# it can't be turned on per pane or mid-session.
+
+# Bell for one pane, toggled on and off: rings when its agent finishes or needs
+# input, and shows a bold yellow ♪ in the sidebar. herdr's own sound below can't be turned
+# on per pane or mid-session. The bell plugin (plugins/bell) also rings once for
+# any agent that blocks on an approval or question, with the pane's bell on or off.
+[[keys.command]]
+key = "prefix+shift+b"
+type = "shell"
+command = "~/.config/herdr/bin/bell-pane.sh"
+description = "toggle a bell for this pane's agent"
 
 [ui.sound]
 enabled = false
@@ -160,6 +179,11 @@ rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$rang", fg = 
 # bell-pane.sh sets while any pane in the workspace has its bell on.
 [ui.sidebar.spaces]
 rows = [[{ token = "$rang", fg = "#d4c58c", bold = true }, "$bell", "state_icon", "workspace"], ["branch"]]
+
+# =============================================================================
+# Theme
+# The plugins/theme-lab plugin rewrites these two tables when you save.
+# =============================================================================
 
 [theme]
 name = "one-dark"
