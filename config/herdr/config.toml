@@ -15,7 +15,7 @@ rename_tab = ["prefix+shift+t", "prefix+comma"]       # tmux `,` rename window
 rename_pane = ["prefix+shift+p", "prefix+period"]     # your `.` rename pane
 close_tab = ["prefix+shift+x", "prefix+ampersand"]    # tmux `&` kill window
 last_pane = "prefix+semicolon"                        # tmux `;` last pane
-cycle_pane_next = ["prefix+tab", "prefix+o"]          # tmux `o` next pane
+cycle_pane_next = ["prefix+tab"]
 
 # Splits: pain-control style. herdr "vertical" = side by side, "horizontal" = stacked.
 split_vertical = ["prefix+v", "prefix+\\", "prefix+|", "prefix+percent"]
@@ -131,7 +131,7 @@ description = "label text in the pane to copy it, like tmux-fastcopy"
 # Mark the file paths in the focused pane and open the one you pick in your
 # editor (Zed by default). See plugins/open-in.
 [[keys.command]]
-key = "prefix+shift+z"
+key = "prefix+o"
 type = "plugin_action"
 command = "open-in.hint"
 description = "mark file paths in the pane and open one in your editor"
