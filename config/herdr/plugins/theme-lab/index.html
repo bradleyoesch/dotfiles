@@ -112,6 +112,9 @@ const BG_TOKENS = new Set(["panel_bg", "sidebar_bg", "active_row_bg", "selection
 const W = 112, H = 36, SW = 26;
 
 let palettes = {}, base = "one-dark", custom = {};
+// The popup's link carries a per-session token in its #fragment, which the
+// browser never sends on its own. The server wants it on every /api/ request.
+const AUTH = { "X-Theme-Lab-Token": new URLSearchParams(location.hash.slice(1)).get("token") || "" };
 const view = { mode: "none", overlay: "none", indicators: "symbols", tabpos: "bottom", rstatus: "off", termBg: "#171717", termFg: "#fafafa" };
 let selected = null;
 
@@ -552,8 +555,8 @@ async function post(path) {
   const status = document.getElementById("status");
   status.className = ""; status.textContent = "…";
   try {
-    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: base, custom }) });
-    const j = await r.json();
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...AUTH }, body: JSON.stringify({ name: base, custom }) });
+    const j = await r.json().catch(() => ({ ok: false, message: `HTTP ${r.status}` }));
     status.className = j.ok ? "ok" : "err";
     status.textContent = j.message;
     // The lab has stopped after a save or close, so nothing else can reach it.
@@ -604,10 +607,18 @@ function setupScreenEvents() {
 
 // ---------- boot ----------
 (async function init() {
-  const r = await fetch("/api/init");
-  const data = await r.json();
+  let data;
+  try {
+    const r = await fetch("/api/init", { headers: AUTH });
+    data = await r.json();
+    if (!r.ok) throw new Error(data.message || `HTTP ${r.status}`);
+  } catch (e) {
+    const s = document.getElementById("status"); s.className = "err"; s.textContent = "Could not load the lab: " + e.message;
+    return;
+  }
   palettes = data.palettes;
-  base = data.current.name in palettes ? data.current.name : "one-dark";
+  // Herdr falls back to catppuccin for a theme name it does not know.
+  base = data.current.name in palettes ? data.current.name : "catppuccin";
   custom = { ...data.current.custom };
   view.termBg = data.terminal.bg; view.termFg = data.terminal.fg;
   Object.assign(view, JSON.parse(localStorage.getItem("herdr-theme-lab-view") || "{}"));
@@ -639,6 +650,7 @@ function setupScreenEvents() {
   });
   setupScreenEvents();
   changed();
+  if (data.warning) { const s = document.getElementById("status"); s.className = "err"; s.textContent = data.warning; }
 })();
 </script>
 </body>

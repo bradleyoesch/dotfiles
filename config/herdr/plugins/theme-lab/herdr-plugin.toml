@@ -1,6 +1,6 @@
 id = "theme-lab"
 name = "Theme lab"
-version = "0.1.0"
+version = "0.2.0"
 min_herdr_version = "0.9.5"
 description = "Edit theme colors in a browser preview of Herdr and save them to config.toml"
 platforms = ["macos", "linux"]
