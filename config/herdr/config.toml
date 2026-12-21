@@ -39,6 +39,7 @@ previous_tab = "prefix+ctrl+p"
 
 # prefix+shift+g runs bin/new-worktree.sh instead (see [[keys.command]] below)
 new_worktree = ""
+new_workspace = "prefix+shift+s"
 # Open an existing worktree, such as one in .worktrees, grouped under its repo
 open_worktree = "prefix+shift+o"
 
@@ -66,9 +67,9 @@ command = "~/.config/herdr/bin/clear-pane.sh"
 description = "/clear in Claude/Codex, otherwise clear line and screen"
 
 # tmux: bind N respawn-pane -k -c "#{pane_current_path}" "$SHELL -l"
-# prefix+shift+n is herdr's new workspace, so this uses s for shell.
+# prefix+shift+s is herdr's new workspace (new_workspace below), so shell uses n.
 [[keys.command]]
-key = "prefix+shift+s"
+key = "prefix+shift+n"
 type = "shell"
 command = "~/.config/herdr/bin/respawn-pane.sh"
 description = "replace the pane with a fresh shell in the same folder"
