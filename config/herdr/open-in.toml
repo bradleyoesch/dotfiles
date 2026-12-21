@@ -1,0 +1,12 @@
+# Settings for the open-in herdr plugin (config/herdr/plugins/open-in), which marks
+# file paths in a pane and opens the one you pick in your editor, on prefix+shift+z.
+# Linked to ~/.config/herdr/plugins/config/open-in/config.toml.
+# Every key is optional; see plugins/open-in/README.md for the defaults.
+
+# editor = "zed"                 # zed | sublime (subl) | vscode (code) | cursor
+# editor_command = ["myeditor", "+{line}", "{file}"]   # overrides editor
+input = ["keys", "mouse"]        # "keys", "mouse", or both. Letters show over paths exactly when "keys" is listed.
+# mark_color = "bright-green"    # unset: paths keep their own color. A name, light-green, 0-255, or "#rrggbb"
+mark_decoration = "underline"    # underline | invert | none
+# alphabet = "asdfghjklqwertyuiopzxcvbnm"
+# order = "top-down"             # top-down | bottom-up | alphabetical

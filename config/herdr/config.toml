@@ -128,6 +128,14 @@ command = "fastcopy.open"
 description = "label text in the pane to copy it, like tmux-fastcopy"
 
 # Edit [theme] colors in a browser preview of herdr. See plugins/theme-lab.
+# Mark the file paths in the focused pane and open the one you pick in your
+# editor (Zed by default). See plugins/open-in.
+[[keys.command]]
+key = "prefix+shift+z"
+type = "plugin_action"
+command = "open-in.hint"
+description = "mark file paths in the pane and open one in your editor"
+
 [[keys.command]]
 key = "prefix+t"
 type = "plugin_action"
