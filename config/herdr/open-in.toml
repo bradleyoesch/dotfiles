@@ -1,9 +1,0 @@
-# Settings for the open-in herdr plugin (herdr-plugins/open-in in the prototypes repo), which marks
-# file paths in a pane and opens the one you pick in your editor, on prefix+shift+o.
-# Linked to ~/.config/herdr/plugins/config/boesch.open-in/config.toml.
-# Every key is optional; see herdr-plugins/open-in/README.md for the settings and defaults.
-
-# Type a label or click.
-input = ["keys", "mouse"]
-# Labels in reading order instead of by frequency.
-order = "top-down"

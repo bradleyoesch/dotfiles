@@ -11,7 +11,7 @@ shift_action = '''sh -c 'zed "$(cat)"' '''
 # Hyphenated names with a number in them, like branch and workspace names and
 # Jira keys: cadence-1943-mcp-read copies whole, not just 1943. Each piece can
 # hold letters, digits, _, and .; plain hyphenated words like tmux-fastcopy
-# don't match. Ported from fingers.toml.
+# don't match. Ported from the removed boesch.fingers plugin's settings.
 [[patterns]]
 name = "slug"
 regex = '\b[A-Za-z][\w.]*(?:-[\w.]+)*-\d[\w.]*(?:-[\w.]+)*\b'

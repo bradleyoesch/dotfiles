@@ -40,8 +40,8 @@ previous_tab = "prefix+ctrl+p"
 # prefix+shift+g runs bin/new-worktree.sh instead (see [[keys.command]] below)
 new_worktree = ""
 new_workspace = "prefix+shift+s"
-# prefix+shift+o is open-in (see [[keys.command]] below)
-open_worktree = ""
+# Open an existing worktree, such as one in .worktrees, grouped under its repo
+open_worktree = "prefix+shift+o"
 
 # Already the same as tmux / pain-control by default:
 #   c new tab, x close pane, z zoom,
@@ -121,34 +121,16 @@ description = "move this workspace down"
 # config/herdr/<name>.toml, linked to ~/.config/herdr/plugins/config/boesch.<name>/config.toml.
 # =============================================================================
 
-# --- fingers -----------------------------------------------------------------
-# tmux: tmux-fastcopy, here on prefix+shift+f while herdr-fingers is on prefix+f.
-# Labels hashes, paths, IPs, and the like in the pane; type a label to copy it.
-# See herdr-plugins/fingers/README.md.
-[[keys.command]]
-key = "prefix+shift+f"
-type = "plugin_action"
-command = "boesch.fingers.open"
-description = "label text in the pane to copy it, like tmux-fastcopy"
-
 # --- herdr-fingers -----------------------------------------------------------
-# Trying out https://github.com/nathan-poncet/herdr-fingers in place of fingers,
-# with its default settings. Installed from GitHub with
-# `herdr plugin install nathan-poncet/herdr-fingers`, not from the prototypes repo.
+# https://github.com/nathan-poncet/herdr-fingers: label paths, URLs, hashes and the
+# like in the pane, then copy (label), open in Zed (shift), open (ctrl) or paste (alt).
+# Installed from GitHub with `herdr plugin install nathan-poncet/herdr-fingers`, not
+# from the prototypes repo. Settings are in config/herdr/herdr-fingers.toml.
 [[keys.command]]
 key = "prefix+f"
 type = "plugin_action"
 command = "nathan-poncet.herdr-fingers.start"
 description = "label text in the pane to copy it (herdr-fingers)"
-
-# --- open-in -----------------------------------------------------------------
-# Mark the file paths in the focused pane and open the one you pick in your
-# editor (Zed by default). See herdr-plugins/open-in.
-[[keys.command]]
-key = "prefix+shift+o"
-type = "plugin_action"
-command = "boesch.open-in.hint"
-description = "mark file paths in the pane and open one in your editor"
 
 # --- theme-lab ---------------------------------------------------------------
 # Edit [theme] colors in a browser preview of herdr. See herdr-plugins/theme-lab.
