@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+* Licensed under MIT.
 * The editor's link has a per-session token, and the server refuses requests without it or with
   another `Host`. The link uses `127.0.0.1` instead of `localhost`, so saved preview settings reset
   once.

@@ -170,3 +170,8 @@ the plugin's config directory if you made one.
 * `pane-closed.sh`: reads the event, and runs `bell-pane.sh --off` for a closed pane.
 * `test_bell.sh`: tests for all three scripts.
 * `CHANGELOG.md`: changes by version.
+
+## License
+
+MIT. `LICENSE` has the full text. The license covers this folder only, not the rest of the
+dotfiles repo it lives in.

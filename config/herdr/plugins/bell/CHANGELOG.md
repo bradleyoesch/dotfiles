@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+* Licensed under MIT.
 * A pane's bell turns off when the pane closes. Before, its loop waited on the closed pane forever.
 * A sound command that fails, or a missing sound file, no longer turns the bell off after its first ring.
 * A PID file left by a loop that was killed outright no longer counts as a bell that's on. Toggling

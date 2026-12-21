@@ -130,3 +130,8 @@ config or the running herdr.
 * `palettes.json`: the colors of each base theme.
 * `test_theme_lab.py`: the tests.
 * `CHANGELOG.md`: changes by version.
+
+## License
+
+MIT. `LICENSE` has the full text. The license covers this folder only, not the rest of the
+dotfiles repo it lives in.
