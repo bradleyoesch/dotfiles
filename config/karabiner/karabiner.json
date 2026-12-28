@@ -5,8 +5,40 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Map caps_lock to escape if pressed alone, left_ctrl if pressed with other key",
+                        "description": "Map caps_lock to escape if pressed alone, left_ctrl if pressed with other key, real caps_lock on the third quick tap",
                         "manipulators": [
+                            {
+                                "conditions": [{ "name": "caps_lock_taps", "type": "variable_if", "value": 2 }],
+                                "from": {
+                                    "key_code": "caps_lock",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "parameters": { "basic.to_if_alone_timeout_milliseconds": 250 },
+                                "to": [{ "key_code": "left_control" }],
+                                "to_if_alone": [
+                                    { "key_code": "caps_lock", "hold_down_milliseconds": 100 },
+                                    { "set_variable": { "name": "caps_lock_taps", "value": 0 } }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [{ "name": "caps_lock_taps", "type": "variable_if", "value": 1 }],
+                                "from": {
+                                    "key_code": "caps_lock",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "parameters": { "basic.to_if_alone_timeout_milliseconds": 250 },
+                                "to": [{ "key_code": "left_control" }],
+                                "to_delayed_action": {
+                                    "to_if_canceled": [{ "set_variable": { "name": "caps_lock_taps", "value": 0 } }],
+                                    "to_if_invoked": [{ "set_variable": { "name": "caps_lock_taps", "value": 0 } }]
+                                },
+                                "to_if_alone": [
+                                    { "key_code": "escape" },
+                                    { "set_variable": { "name": "caps_lock_taps", "value": 2 } }
+                                ],
+                                "type": "basic"
+                            },
                             {
                                 "from": {
                                     "key_code": "caps_lock",
@@ -14,7 +46,14 @@
                                 },
                                 "parameters": { "basic.to_if_alone_timeout_milliseconds": 250 },
                                 "to": [{ "key_code": "left_control" }],
-                                "to_if_alone": [{ "key_code": "escape" }],
+                                "to_delayed_action": {
+                                    "to_if_canceled": [{ "set_variable": { "name": "caps_lock_taps", "value": 0 } }],
+                                    "to_if_invoked": [{ "set_variable": { "name": "caps_lock_taps", "value": 0 } }]
+                                },
+                                "to_if_alone": [
+                                    { "key_code": "escape" },
+                                    { "set_variable": { "name": "caps_lock_taps", "value": 1 } }
+                                ],
                                 "type": "basic"
                             }
                         ]
