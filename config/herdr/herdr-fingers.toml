@@ -5,8 +5,18 @@
 # Paste moves from Shift to Alt, so Shift can open the pick in Zed.
 alt_action = ":paste:"
 # The pick arrives on stdin, and the command runs in the pane's folder without a
-# shell, so wrap it in sh to pass it as an argument. zed opens path:line:col too.
-shift_action = '''sh -c 'zed "$(cat)"' '''
+# shell, so wrap it in sh to pass it as an argument. zed opens path:line and
+# path:line:col at that position, but takes path:245-260 for a file name, so
+# sed cuts a range down to its first line.
+shift_action = '''sh -c 'zed "$(sed -E "s/(:[0-9]+)-[0-9]+$/\1/")"' '''
+
+# A file with a line number, so Shift opens it at that line: src/main.rs:245,
+# src/main.rs:245:7, a range like src/main.rs:245-260, and bare names with an
+# extension like Cargo.toml:12. The first half is the built-in `path` regex.
+# It comes before `slug` so that feature-2-x/src/a.rs:3 is picked whole.
+[[patterns]]
+name = "path-line"
+regex = '(?:(?:[.\w\-~$@]+)?(?:/[.\w\-@]+)+|[\w.\-]*\w\.[A-Za-z]\w*):\d+(?:[:-]\d+)?\b'
 
 # Hyphenated names with a number in them, like branch and workspace names and
 # Jira keys: cadence-1943-mcp-read copies whole, not just 1943. Each piece can
