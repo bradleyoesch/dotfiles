@@ -14,6 +14,11 @@ shift_action = '''sh -c 'zed "$(sed -E "s/(:[0-9]+)-[0-9]+$/\1/")"' '''
 # src/main.rs:245:7, a range like src/main.rs:245-260, and bare names with an
 # extension like Cargo.toml:12. The first half is the built-in `path` regex.
 # It comes before `slug` so that feature-2-x/src/a.rs:3 is picked whole.
+# TODO: the hint alone now copies the line number too, since a pattern picks
+# one text for every action. To copy just the path, make main_action a command
+# that strips the suffix except on URLs, at the cost of the built-in OSC 52 copy:
+#   main_action = '''sh -c 'sed -E "/^[a-z]+:\/\//!s/:[0-9]+([:-][0-9]+)?$//" | pbcopy' '''
+# The sed filter is tested, the action as a whole is not.
 [[patterns]]
 name = "path-line"
 regex = '(?:(?:[.\w\-~$@]+)?(?:/[.\w\-@]+)+|[\w.\-]*\w\.[A-Za-z]\w*):\d+(?:[:-]\d+)?\b'
