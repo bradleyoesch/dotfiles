@@ -1,0 +1,8 @@
+# Settings for the theme-lab herdr plugin (herdr-plugins/theme-lab in the prototypes repo). Linked to
+# ~/.config/herdr/plugins/config/boesch.theme-lab/config.toml. The lab writes [follow] when you save
+# in it; see herdr-plugins/theme-lab/README.md.
+
+# Sidebar tokens whose fg theme-lab keeps equal to a theme color, as "$token" = "color". Sidebar
+# styles take hex only, so each time the lab saves a theme it copies the color into the rows.
+[follow]
+"$rang" = "yellow"

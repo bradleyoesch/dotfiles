@@ -162,7 +162,8 @@ enabled = false
 # session title (the terminal title minus the agent's spinner) in place of the agent name.
 # bell-pane.sh sets one of two tokens: $bell, a grey ♪, while the bell is on, and
 # $rang, a yellow ♪, for a while after it rings. Row colors must be hex, so
-# $rang copies yellow from [theme.custom]; $bell has no fg, so it takes the
+# $rang copies yellow from [theme.custom], and theme-lab keeps that copy in step
+# when it saves a theme (see theme-lab.toml); $bell has no fg, so it takes the
 # theme's muted text color.
 [ui.sidebar.agents]
 rows = [["state_icon", "machine", "workspace", "tab"], [{ token = "$rang", fg = "#d4c58c", bold = true }, "$bell", "terminal_title_stripped"]]
@@ -175,7 +176,8 @@ rows = [[{ token = "$rang", fg = "#d4c58c", bold = true }, "$bell", "state_icon"
 
 # =============================================================================
 # Theme
-# The theme-lab plugin (herdr-plugins/theme-lab) rewrites these two tables when you save.
+# The theme-lab plugin (herdr-plugins/theme-lab) edits these tables in place when you save,
+# keeping comments, and can add [theme.custom.dark] and [theme.custom.light].
 # =============================================================================
 
 [theme]

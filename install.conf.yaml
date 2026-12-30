@@ -61,6 +61,10 @@
     ~/.config/herdr/plugins/config/boesch.bell/config.toml:
       path: config/herdr/bell.toml
       create: true
+    # The theme-lab plugin's own settings; the plugin itself is in the prototypes repo.
+    ~/.config/herdr/plugins/config/boesch.theme-lab/config.toml:
+      path: config/herdr/theme-lab.toml
+      create: true
     # herdr-fingers' settings; the plugin is installed from GitHub (nathan-poncet/herdr-fingers).
     ~/.config/herdr/plugins/config/nathan-poncet.herdr-fingers/config.toml:
       path: config/herdr/herdr-fingers.toml
