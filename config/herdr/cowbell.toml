@@ -3,8 +3,14 @@
 # ~/.config/herdr/plugins/config/boesch.cowbell/config.toml.
 # Every key is optional; see herdr-plugins/cowbell/README.md for the defaults.
 
+# ring_on = "blocked"            # what rings for every agent: blocked, done, or "blocked,done"
+# quiet_on = "pane"              # where I have to be for it to stay quiet: pane, workspace, or never
+# delay_seconds = 1              # skips an agent that moves on by itself
 # sound = "/System/Library/Sounds/Submarine.aiff"   # a file; ~/ works
-# command = "afplay"             # runs as: command sound-file
-# icon = "♪"                     # the sidebar token for both the grey and the yellow bell
-# rang_seconds = 600             # how long the yellow bell lasts if you never look
-# terminal = "com.googlecode.iterm2"   # bundle ID of the terminal app that runs herdr
+# done_sound = ""                # for an agent that finished; the same as sound by default
+# player = "afplay"              # runs as: player sound-file; "afplay -v 0.3" is quieter
+# bell_icon = "⚐"                # the sidebar icon while a pane's bell is on
+# rang_icon = "⚑"                # after it rings
+# rang_seconds = 600             # how long the yellow icon lasts if you never look
+# terminal = ""                  # bundle ID of the terminal app; the one that started herdr by default
+# The icons' colors are the $bell and $rang tokens' fg in config.toml.

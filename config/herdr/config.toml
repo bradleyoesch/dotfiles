@@ -146,7 +146,7 @@ description = "edit theme colors in the browser"
 # it can't be turned on per pane or mid-session.
 
 # Bell for one pane, toggled on and off: rings when its agent finishes or needs
-# input, and shows a bold yellow ♪ in the sidebar. herdr's own sound below can't be turned
+# input, and shows a bold yellow ⚑ in the sidebar. herdr's own sound below can't be turned
 # on per pane or mid-session. The cowbell plugin (herdr-plugins/cowbell) also rings once for
 # any agent that blocks on an approval or question, with the pane's bell on or off.
 [[keys.command]]
@@ -167,8 +167,8 @@ enabled = false
 
 # herdr's default first row, then the bell that cowbell.sh sets and the
 # session title (the terminal title minus the agent's spinner) in place of the agent name.
-# cowbell.sh sets one of two tokens: $bell, a grey ♪, while the bell is on, and
-# $rang, a yellow ♪, for a while after it rings. Row colors must be hex, so
+# cowbell.sh sets one of two tokens: $bell, a grey ⚐, while the bell is on, and
+# $rang, a yellow ⚑, for a while after it rings. Row colors must be hex, so
 # $rang copies yellow from [theme.custom], and theme-lab keeps that copy in step
 # when it saves a theme (see theme-lab.toml); $bell has no fg, so it takes the
 # theme's muted text color.
