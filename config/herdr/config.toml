@@ -141,6 +141,36 @@ type = "plugin_action"
 command = "nathan-poncet.herdr-fingers.start"
 description = "label text in the pane to copy it (herdr-fingers)"
 
+# --- herdr-annotate (Lite) ---------------------------------------------------
+# https://github.com/plannotator/herdr-annotate: comment on selected text in any pane, then
+# give the comments to the agent in the focused pane. Installed from GitHub with
+# `herdr plugin install plannotator/herdr-annotate/lite`, not from the prototypes repo.
+# All spaces share one list, and paste and send take every comment in it.
+# The plugin's two copy actions have no key here: c and C in the prefix+m list do the same.
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "annotate.capture"
+description = "comment on the selected text"
+
+[[keys.command]]
+key = "prefix+m"
+type = "plugin_action"
+command = "annotate.manage"
+description = "list comments to edit, copy, delete or jump to"
+
+[[keys.command]]
+key = "prefix+ctrl+v"
+type = "plugin_action"
+command = "annotate.paste-archive"
+description = "paste all comments into the agent's prompt, unsent"
+
+[[keys.command]]
+key = "prefix+ctrl+s"
+type = "plugin_action"
+command = "annotate.send-archive"
+description = "send all comments to the agent"
+
 # --- theme-lab ---------------------------------------------------------------
 # Edit [theme] colors in a browser preview of herdr. See herdr-plugins/theme-lab.
 [[keys.command]]
