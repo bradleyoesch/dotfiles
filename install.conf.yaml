@@ -58,9 +58,9 @@
     ~/.config/herdr/bin/respawn-pane.sh:
       path: config/herdr/bin/respawn-pane.sh
       create: true
-    # The bell plugin's own settings; the plugin itself is in the prototypes repo.
-    ~/.config/herdr/plugins/config/boesch.bell/config.toml:
-      path: config/herdr/bell.toml
+    # The cowbell plugin's own settings; the plugin itself is in the prototypes repo.
+    ~/.config/herdr/plugins/config/boesch.cowbell/config.toml:
+      path: config/herdr/cowbell.toml
       create: true
     # The theme-lab plugin's own settings; the plugin itself is in the prototypes repo.
     ~/.config/herdr/plugins/config/boesch.theme-lab/config.toml:
