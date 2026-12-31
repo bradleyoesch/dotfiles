@@ -43,6 +43,9 @@ new_workspace = "prefix+shift+s"
 # Open an existing worktree, such as one in .worktrees, grouped under its repo
 open_worktree = "prefix+shift+o"
 
+# prefix+b toggles the cowbell instead (see cowbell below)
+toggle_sidebar = ""
+
 # Already the same as tmux / pain-control by default:
 #   c new tab, x close pane, z zoom,
 #   [ copy mode, h/j/k/l move between panes, w workspace picker
@@ -156,14 +159,14 @@ description = "edit theme colors in the browser"
 # on per pane or mid-session. The cowbell plugin (herdr-plugins/cowbell) also rings once for
 # any agent that blocks on an approval or question, with the pane's bell on or off.
 [[keys.command]]
-key = "prefix+shift+b"
+key = "prefix+b"
 type = "plugin_action"
 command = "boesch.cowbell.toggle"
 description = "toggle a bell for this pane's agent"
 
 # Goes to the pane that rang last, in any workspace. Press it again for the one before.
 [[keys.command]]
-key = "prefix+ctrl+b"
+key = "prefix+shift+b"
 type = "plugin_action"
 command = "boesch.cowbell.jump"
 description = "jump to the pane that rang"
