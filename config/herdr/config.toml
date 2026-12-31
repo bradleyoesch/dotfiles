@@ -59,11 +59,11 @@ status_indicators = "dots"
 # draws borders on split panes).
 pane_borders = "always"
 
-# Off by default, and then `herdr notification show` draws nothing, but still says
-# "shown". bin/plannotator-open falls back on it. This also shows herdr's own pop-ups
-# for agents in the background.
+# Off, because herdr's own pop-ups for agents in the background are too many, and it can't
+# turn off only those. `herdr notification show` then draws nothing, but still says
+# "shown". bin/plannotator-open uses it only when terminal-notifier fails.
 [ui.toast]
-delivery = "system"
+delivery = "off"
 
 # =============================================================================
 # Key commands
