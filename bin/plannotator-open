@@ -43,7 +43,11 @@ iterm_shows_this_herdr() {
     END { for (p in peer) if (p in server) exit 0; exit 1 }'
 }
 
-if [ "${HERDR_ENV:-}" != 1 ] || in_this_pane; then
+# Codex runs commands in a background server that all its sessions share, so they don't
+# get Herdr's variables. The pane that asked is unknown then, and the page opens behind.
+in_herdr() { [ "${HERDR_ENV:-}" = 1 ] || [ -n "${CODEX_THREAD_ID:-}" ]; }
+
+if ! in_herdr || in_this_pane; then
   exec open "$url"
 fi
 

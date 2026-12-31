@@ -97,6 +97,9 @@ check_calls "in the pane in another terminal app: in front" "$in_front"
 setup; caller=(); run
 check_calls "outside Herdr: in front" "$in_front"
 
+setup; caller=(CODEX_THREAD_ID=1); run
+check_calls "from Codex, which hides the pane: behind" "$behind" "notify my page"
+
 setup; focused_pane=w1:p2; chrome_exit=1; run
 check_calls "Chrome is missing: behind in the default browser" "$behind" "open -g $url" "notify my page"
 
