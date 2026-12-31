@@ -58,8 +58,11 @@ fi
 # Chrome still comes to the front when it has no window yet.
 open -g -n -b com.google.Chrome --args --open-in-background "$url" || open -g "$url"
 
-# plannotator passes only the URL. The page's title is in its own command line.
-title=$(ps -o command= -p "$PPID" | sed -n 's/.* --title //p' | sed 's/ --.*//')
+# plannotator passes only the URL, but its server knows the page's title. A document is at
+# /api/plan and a code change at /api/diff, and the other one is not found.
+server=$(printf %s "$url" | cut -d/ -f1-3)
+title=$({ curl -fs -m 2 "$server/api/plan" || curl -fs -m 2 "$server/api/diff"; } |
+  jq -r '.title // empty' 2>/dev/null) || true
 # terminal-notifier rejects text that starts with a character such as "[", so the text
 # starts with "Tab:".
 text="Tab: ${title:-$url}"
@@ -67,7 +70,7 @@ heading="Page to answer in the browser"
 
 # --focus goes to the tab that has the page, and Chrome opens the URL when there is none.
 # Every plannotator session has its own port, so any tab on that port is the page.
-tab="$(printf %s "$url" | cut -d/ -f1-3)/*"
+tab="$server/*"
 terminal-notifier -title "$heading" -message "$text" \
   -execute "open -n -b com.google.Chrome --args '--focus=$tab' '$url'" >/dev/null 2>&1 ||
   "$herdr" notification show "$heading" --body "$text" >/dev/null 2>&1 || true

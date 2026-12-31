@@ -27,8 +27,10 @@ make_fakes() {
     *"-t ttys001"*) printf "   10\n   11\n" ;;
     *"-t ttys002"*) printf "   20\n   21\n" ;;
     *"-t ttys003"*) printf "   30\n" ;;
-    *command=*) echo "plannotator annotate page.md --title my page --gate" ;;
   esac'
+  # plannotator's server, with a document or a code change open.
+  fake curl 'for asked; do :; done
+    [ "$asked" = "http://localhost:1/api/$PAGE_API" ] && echo "{\"title\":$PAGE_TITLE}" || exit 22'
   fake lsof 'printf "%s\n" p1 f4 d0xa n/h/herdr.sock f5 d0xb n/h/herdr-client.sock \
     p2 f4 d0xc n/h/sessions/other/herdr-client.sock \
     p11 f3 d0xd "n->0xb" p21 f3 d0xe "n->0xc"'
@@ -46,12 +48,14 @@ make_fakes() {
 setup() {
   /bin/rm -f "$sandbox/calls"
   front_app=com.googlecode.iterm2 front_tty=/dev/ttys001 focused_pane=w1:p1 chrome_exit=0 banner_exit=0
+  page_api=plan page_title='"my page"'
   caller=(HERDR_ENV=1 HERDR_PANE_ID=w1:p1 HERDR_SOCKET_PATH=/h/herdr.sock __CFBundleIdentifier=com.googlecode.iterm2)
 }
 
 run() {
   env -i HOME="$HOME" PATH="$sandbox/fakebin:$PATH" CALLS="$sandbox/calls" \
     FRONT_APP=$front_app FRONT_TTY=$front_tty FOCUSED_PANE=$focused_pane CHROME_EXIT=$chrome_exit BANNER_EXIT=$banner_exit \
+    PAGE_API=$page_api PAGE_TITLE=$page_title \
     $caller "$DOTFILES_DIR/bin/plannotator-open" "$url" > "$sandbox/out" 2>&1
   code=$?
 }
@@ -101,6 +105,15 @@ check_calls "outside Herdr: in front" "$in_front"
 
 setup; caller=(CODEX_THREAD_ID=1); run
 check_calls "from Codex, which hides the pane: behind" "$behind" "$banner"
+
+setup; focused_pane=w1:p2; page_api=diff; run
+check_calls "a code change: the banner has its title" "$behind" "$banner"
+
+setup; focused_pane=w1:p2; page_title=null; run
+check_calls "no title: the banner has the URL" "$behind" "${banner/my page/$url}"
+
+setup; focused_pane=w1:p2; page_api=none; run
+check_calls "the server doesn't answer: the banner has the URL" "$behind" "${banner/my page/$url}"
 
 setup; focused_pane=w1:p2; chrome_exit=1; run
 check_calls "Chrome is missing: behind in the default browser" "$behind" "open -g $url" "$banner"
