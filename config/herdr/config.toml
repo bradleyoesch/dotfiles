@@ -155,6 +155,13 @@ type = "plugin_action"
 command = "boesch.bell.toggle"
 description = "toggle a bell for this pane's agent"
 
+# Goes to the pane that rang last, in any workspace. Press it again for the one before.
+[[keys.command]]
+key = "prefix+ctrl+b"
+type = "plugin_action"
+command = "boesch.bell.jump"
+description = "jump to the pane that rang"
+
 [ui.sound]
 enabled = false
 
