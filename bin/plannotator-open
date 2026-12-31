@@ -1,8 +1,6 @@
 #!/bin/sh
-# Opens a plannotator page in the browser. In front when you are in the Herdr pane
-# that asked for it. Behind the current window when you are in another pane or app, so
-# that it doesn't take the keyboard. Then a Herdr notification names the page, and it
-# is the tab on top when you switch to the browser.
+# Opens a plannotator page in Chrome. In front when you are in the Herdr pane that
+# asked for it. In a tab behind everything else when you are in another pane or app, so that it doesn't take the keyboard. Then a Herdr notification names the page.
 # Outside Herdr nothing would tell you about the page, so there it opens in front.
 #
 # plannotator runs this for each page: PLANNOTATOR_BROWSER in config/zsh/.zshenv.
@@ -28,7 +26,11 @@ if [ "${HERDR_ENV:-}" != 1 ] || in_this_pane; then
   exec open "$url"
 fi
 
-open -g "$url"
+# `open -g "$url"` isn't enough: Chrome comes to the front by itself for a URL it gets
+# that way. It has a switch against that, which only its command line takes. -n starts
+# a second Chrome that hands its command line to the running one and exits.
+# Chrome still comes to the front when it has no window yet.
+open -g -n -b com.google.Chrome --args --open-in-background "$url" || open -g "$url"
 
 # plannotator passes only the URL. The page's title is in its own command line.
 title=$(ps -o command= -p "$PPID" | sed -n 's/.* --title //p' | sed 's/ --.*//')
