@@ -16,11 +16,21 @@ fake() {  # fake <command> <script>
   chmod +x "$sandbox/fakebin/$1"
 }
 
-# The variables come from run.
+# ttys001 has a client of the default Herdr session, ttys002 one of the session
+# "other", and ttys003 only a shell. The variables come from run.
 make_fakes() {
   mkdir -p "$sandbox/fakebin"
   fake lsappinfo '[ "$1" = front ] && echo ASN:1 || echo "    bundleID=\"$FRONT_APP\""'
-  fake ps 'echo "plannotator annotate page.md --title my page --gate"'
+  fake osascript '[ -n "$FRONT_TTY" ] && echo "$FRONT_TTY"'
+  fake ps 'case "$*" in
+    *"-t ttys001"*) printf "   10\n   11\n" ;;
+    *"-t ttys002"*) printf "   20\n   21\n" ;;
+    *"-t ttys003"*) printf "   30\n" ;;
+    *command=*) echo "plannotator annotate page.md --title my page --gate" ;;
+  esac'
+  fake lsof 'printf "%s\n" p1 f4 d0xa n/h/herdr.sock f5 d0xb n/h/herdr-client.sock \
+    p2 f4 d0xc n/h/sessions/other/herdr-client.sock \
+    p11 f3 d0xd "n->0xb" p21 f3 d0xe "n->0xc"'
   fake herdr 'case "$1 $2" in
     "pane get") [ -n "$3" ] || exit 1
       [ "$3" = "$FOCUSED_PANE" ] && f=true || f=false; echo "{\"result\":{\"pane\":{\"focused\":$f}}}" ;;
@@ -33,13 +43,13 @@ make_fakes() {
 # asks for the page. Each case then changes one thing.
 setup() {
   /bin/rm -f "$sandbox/calls"
-  front_app=com.googlecode.iterm2 focused_pane=w1:p1 chrome_exit=0
+  front_app=com.googlecode.iterm2 front_tty=/dev/ttys001 focused_pane=w1:p1 chrome_exit=0
   caller=(HERDR_ENV=1 HERDR_PANE_ID=w1:p1 HERDR_SOCKET_PATH=/h/herdr.sock __CFBundleIdentifier=com.googlecode.iterm2)
 }
 
 run() {
   env -i HOME="$HOME" PATH="$sandbox/fakebin:$PATH" CALLS="$sandbox/calls" \
-    FRONT_APP=$front_app FOCUSED_PANE=$focused_pane CHROME_EXIT=$chrome_exit \
+    FRONT_APP=$front_app FRONT_TTY=$front_tty FOCUSED_PANE=$focused_pane CHROME_EXIT=$chrome_exit \
     $caller "$DOTFILES_DIR/bin/plannotator-open" "$url" > "$sandbox/out" 2>&1
   code=$?
 }
@@ -65,6 +75,21 @@ check_calls "in another pane: behind, with a notification" "$behind" "notify my 
 
 setup; front_app=com.google.Chrome; run
 check_calls "in another app: behind" "$behind" "notify my page"
+
+setup; front_tty=/dev/ttys002; run
+check_calls "in another Herdr session's window: behind" "$behind" "notify my page"
+
+setup; front_tty=/dev/ttys003; run
+check_calls "in an iTerm2 window without Herdr: behind" "$behind" "notify my page"
+
+setup; front_tty=/dev/ttys002; caller+=(HERDR_SOCKET_PATH=/h/sessions/other/herdr.sock); run
+check_calls "in the pane of a named Herdr session: in front" "$in_front"
+
+setup; front_tty=; run
+check_calls "iTerm2 doesn't answer: the pane's focus decides" "$in_front"
+
+setup; caller+=(__CFBundleIdentifier=dev.zed.Zed); run
+check_calls "Herdr started from another app, you in iTerm2: in front" "$in_front"
 
 setup; front_app=dev.zed.Zed; caller+=(__CFBundleIdentifier=dev.zed.Zed); run
 check_calls "in the pane in another terminal app: in front" "$in_front"
