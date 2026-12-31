@@ -92,6 +92,16 @@ else
     success "Done!"
 fi
 
+# plannotator: no brew/npm package; the installer both installs and updates it (bin/update re-runs it).
+# --minimal installs only the command, with no hooks, plugins, or skills for any agent.
+if command -v plannotator &>/dev/null; then
+    info "plannotator already installed, skipping"
+else
+    info "Installing plannotator..."
+    curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal
+    success "Done!"
+fi
+
 info "Linking dotfiles..."
 "$DOTFILES_DIR/bin/install"
 

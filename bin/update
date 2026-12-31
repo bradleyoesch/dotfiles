@@ -36,6 +36,11 @@ if command -v codex &>/dev/null; then
   curl -fsSL https://chatgpt.com/codex/install.sh | sh
 fi
 
+if command -v plannotator &>/dev/null; then
+  info "Updating plannotator..."
+  curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal
+fi
+
 info "Updating tmux plugin manager and plugins..."
 if [[ -d ~/.tmux/plugins/tpm ]]; then
   git -C ~/.tmux/plugins/tpm pull --ff-only

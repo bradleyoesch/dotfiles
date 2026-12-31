@@ -75,6 +75,7 @@ while IFS= read -r plugin; do
 done < <(sed -nE "s/^set -g @plugin '([^']+)'.*/\1/p" "$DOTFILES_DIR/config/tmux/.tmux.conf")
 check "vim-sensible installed" "test -d \"\$HOME/.vim/pack/tpope/start/sensible\""
 check "codex installed" "command -v codex"
+check "plannotator installed" "command -v plannotator"
 herdr_integrations="$(herdr integration status 2>/dev/null)"
 for agent in claude codex; do
   check "herdr $agent integration" "grep -q '^$agent: current' <<< \"\$herdr_integrations\""
