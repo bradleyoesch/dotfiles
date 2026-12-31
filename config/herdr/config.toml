@@ -59,6 +59,12 @@ status_indicators = "dots"
 # draws borders on split panes).
 pane_borders = "always"
 
+# Off by default, and then `herdr notification show` draws nothing, but still says
+# "shown". bin/plannotator-open falls back on it. This also shows herdr's own pop-ups
+# for agents in the background.
+[ui.toast]
+delivery = "system"
+
 # =============================================================================
 # Key commands
 # Shell scripts and popups from bin/. Plugin key commands are in Plugins below.
