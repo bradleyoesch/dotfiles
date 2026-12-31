@@ -7,6 +7,7 @@ DOTFILES_DIR="${0:A:h:h}"
 url="http://localhost:1/page"
 in_front="open $url"
 behind="open -g -n -b com.google.Chrome --args --open-in-background $url"
+banner="banner Tab: my page, click: open -n -b com.google.Chrome --args '--focus=http://localhost:1/*' '$url'"
 failures=0
 sandbox=$(mktemp -d)
 trap '/bin/rm -rf "$sandbox"' EXIT
@@ -36,6 +37,7 @@ make_fakes() {
       [ "$3" = "$FOCUSED_PANE" ] && f=true || f=false; echo "{\"result\":{\"pane\":{\"focused\":$f}}}" ;;
     "notification show") echo "notify $5" >> "$CALLS" ;;
   esac'
+  fake terminal-notifier '[ "$BANNER_EXIT" = 0 ] && echo "banner $4, click: $6" >> "$CALLS"; exit "$BANNER_EXIT"'
   fake open 'echo "open $*" >> "$CALLS"; case "$*" in *Chrome*) exit "$CHROME_EXIT" ;; esac'
 }
 
@@ -43,13 +45,13 @@ make_fakes() {
 # asks for the page. Each case then changes one thing.
 setup() {
   /bin/rm -f "$sandbox/calls"
-  front_app=com.googlecode.iterm2 front_tty=/dev/ttys001 focused_pane=w1:p1 chrome_exit=0
+  front_app=com.googlecode.iterm2 front_tty=/dev/ttys001 focused_pane=w1:p1 chrome_exit=0 banner_exit=0
   caller=(HERDR_ENV=1 HERDR_PANE_ID=w1:p1 HERDR_SOCKET_PATH=/h/herdr.sock __CFBundleIdentifier=com.googlecode.iterm2)
 }
 
 run() {
   env -i HOME="$HOME" PATH="$sandbox/fakebin:$PATH" CALLS="$sandbox/calls" \
-    FRONT_APP=$front_app FRONT_TTY=$front_tty FOCUSED_PANE=$focused_pane CHROME_EXIT=$chrome_exit \
+    FRONT_APP=$front_app FRONT_TTY=$front_tty FOCUSED_PANE=$focused_pane CHROME_EXIT=$chrome_exit BANNER_EXIT=$banner_exit \
     $caller "$DOTFILES_DIR/bin/plannotator-open" "$url" > "$sandbox/out" 2>&1
   code=$?
 }
@@ -68,19 +70,19 @@ check_calls() {  # check_calls <description> <expected call...>
 make_fakes
 
 setup; run
-check_calls "in the pane: in front, no notification" "$in_front"
+check_calls "in the pane: in front, no banner" "$in_front"
 
 setup; focused_pane=w1:p2; run
-check_calls "in another pane: behind, with a notification" "$behind" "notify my page"
+check_calls "in another pane: behind, with a banner that goes to the tab" "$behind" "$banner"
 
 setup; front_app=com.google.Chrome; run
-check_calls "in another app: behind" "$behind" "notify my page"
+check_calls "in another app: behind" "$behind" "$banner"
 
 setup; front_tty=/dev/ttys002; run
-check_calls "in another Herdr session's window: behind" "$behind" "notify my page"
+check_calls "in another Herdr session's window: behind" "$behind" "$banner"
 
 setup; front_tty=/dev/ttys003; run
-check_calls "in an iTerm2 window without Herdr: behind" "$behind" "notify my page"
+check_calls "in an iTerm2 window without Herdr: behind" "$behind" "$banner"
 
 setup; front_tty=/dev/ttys002; caller+=(HERDR_SOCKET_PATH=/h/sessions/other/herdr.sock); run
 check_calls "in the pane of a named Herdr session: in front" "$in_front"
@@ -98,9 +100,12 @@ setup; caller=(); run
 check_calls "outside Herdr: in front" "$in_front"
 
 setup; caller=(CODEX_THREAD_ID=1); run
-check_calls "from Codex, which hides the pane: behind" "$behind" "notify my page"
+check_calls "from Codex, which hides the pane: behind" "$behind" "$banner"
 
 setup; focused_pane=w1:p2; chrome_exit=1; run
-check_calls "Chrome is missing: behind in the default browser" "$behind" "open -g $url" "notify my page"
+check_calls "Chrome is missing: behind in the default browser" "$behind" "open -g $url" "$banner"
+
+setup; focused_pane=w1:p2; banner_exit=1; run
+check_calls "no macOS banner: a Herdr notification" "$behind" "notify Tab: my page"
 
 (( failures == 0 )) && print "\nAll passed" || { print "\n$failures failed"; exit 1; }

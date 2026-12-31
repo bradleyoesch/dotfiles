@@ -1,7 +1,8 @@
 #!/bin/sh
 # Opens a plannotator page in Chrome. In front when you are in the Herdr pane that
 # asked for it. In a tab behind everything else when you are in another pane, window or
-# app, so that it doesn't take the keyboard. Then a Herdr notification names the page.
+# app, so that it doesn't take the keyboard. Then a macOS banner names the page, and a
+# click on it goes to the tab.
 # Outside Herdr nothing would tell you about the page, so there it opens in front.
 #
 # plannotator runs this for each page: PLANNOTATOR_BROWSER in config/zsh/.zshenv.
@@ -59,5 +60,14 @@ open -g -n -b com.google.Chrome --args --open-in-background "$url" || open -g "$
 
 # plannotator passes only the URL. The page's title is in its own command line.
 title=$(ps -o command= -p "$PPID" | sed -n 's/.* --title //p' | sed 's/ --.*//')
-"$herdr" notification show "Page to answer in the browser" \
-  --body "${title:-$url}" >/dev/null 2>&1 || true
+# terminal-notifier rejects text that starts with a character such as "[", so the text
+# starts with "Tab:".
+text="Tab: ${title:-$url}"
+heading="Page to answer in the browser"
+
+# --focus goes to the tab that has the page, and Chrome opens the URL when there is none.
+# Every plannotator session has its own port, so any tab on that port is the page.
+tab="$(printf %s "$url" | cut -d/ -f1-3)/*"
+terminal-notifier -title "$heading" -message "$text" \
+  -execute "open -n -b com.google.Chrome --args '--focus=$tab' '$url'" >/dev/null 2>&1 ||
+  "$herdr" notification show "$heading" --body "$text" >/dev/null 2>&1 || true
