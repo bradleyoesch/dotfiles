@@ -9,6 +9,7 @@
     ~/.config/dotfiles/.gitconfig: config/git/.gitconfig
     ~/.config/dotfiles/.gitconfig-personal: config/git/.gitconfig-personal
     ~/.config/dotfiles/.zprofile: config/zsh/.zprofile
+    ~/.config/dotfiles/.zshenv: config/zsh/.zshenv
     ~/.config/dotfiles/.zshrc.aliases: config/zsh/.zshrc.aliases
     ~/.config/dotfiles/.zshrc.constants: config/zsh/.zshrc.constants
     ~/.config/dotfiles/.zshrc.functions: config/zsh/.zshrc.functions
@@ -111,6 +112,13 @@
 
             # Managed by dotfiles
             source ~/.config/dotfiles/.zprofile
+    - file: ~/.zshenv
+      lines:
+        - pattern: '^\s*source ~/.config/dotfiles/.zshenv'
+          content: |
+
+            # Managed by dotfiles
+            source ~/.config/dotfiles/.zshenv
     - file: ~/.gitconfig
       lines:
         - pattern: '^\s*path = ~/.config/dotfiles/.gitconfig'
