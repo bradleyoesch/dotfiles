@@ -38,6 +38,9 @@
     ~/.local/bin/toggle-arrow-keys:
       path: bin/toggle-arrow-keys
       create: true
+    ~/.local/bin/plannotator-open:
+      path: bin/plannotator-open
+      create: true
     # Link files, not ~/.config/herdr itself: herdr keeps its socket, logs, and
     # session state in that folder.
     ~/.config/herdr/config.toml:

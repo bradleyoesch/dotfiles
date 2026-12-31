@@ -1,0 +1,36 @@
+#!/bin/sh
+# Opens a plannotator page in the browser. In front when you are in the Herdr pane
+# that asked for it. Behind the current window when you are in another pane or app, so
+# that it doesn't take the keyboard. Then a Herdr notification names the page, and it
+# is the tab on top when you switch to the browser.
+# Outside Herdr nothing would tell you about the page, so there it opens in front.
+#
+# plannotator runs this for each page: PLANNOTATOR_BROWSER in config/zsh/.zshenv.
+#
+#   plannotator-open <url>
+set -eu
+
+url="${1:?usage: plannotator-open <url>}"
+herdr="${HERDR_BIN_PATH:-herdr}"
+
+# Herdr's focused pane stays focused while you are in another app, so check both.
+# __CFBundleIdentifier is the terminal app that Herdr was started from. Two Herdr
+# sessions in one terminal app look the same here.
+in_this_pane() {
+  case "$(lsappinfo info -only bundleid "$(lsappinfo front)")" in
+    *"\"${__CFBundleIdentifier:-unknown}\""*) ;;
+    *) return 1 ;;
+  esac
+  "$herdr" pane get "${HERDR_PANE_ID:-}" 2>/dev/null | jq -e '.result.pane.focused' >/dev/null
+}
+
+if [ "${HERDR_ENV:-}" != 1 ] || in_this_pane; then
+  exec open "$url"
+fi
+
+open -g "$url"
+
+# plannotator passes only the URL. The page's title is in its own command line.
+title=$(ps -o command= -p "$PPID" | sed -n 's/.* --title //p' | sed 's/ --.*//')
+"$herdr" notification show "Page to answer in the browser" \
+  --body "${title:-$url}" >/dev/null 2>&1 || true
