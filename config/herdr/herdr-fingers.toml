@@ -31,6 +31,14 @@ regex = '(?:(?:[.\w\-~$@]+)?(?:/[.\w\-@]+)+|[\w.\-]*\w\.[A-Za-z]\w*):\d+(?:[:-]\
 name = "slug"
 regex = '\b[A-Za-z][\w.]*(?:-[\w.]+)*-\d[\w.]*(?:-[\w.]+)*\b'
 
+# The built-in `path` regex, but without the full stop that ends a sentence.
+# Dots stay when they are a whole segment, as in ../.. and ./... .
+# Custom patterns come before every built-in, so a path that starts with an IP,
+# a hash, or 4+ digits is now picked whole: 10.0.0.1/24, not 10.0.0.1.
+[[patterns]]
+name = "path-no-dot"
+regex = '(?:[.\w\-~$@]+)?(?:/[.\w\-@]+)*/(?:[.\w\-@]*[\w\-@]|\.{2,})/?'
+
 [style]
 # Colors from herdr's [theme.custom] in config.toml: the label on yellow (#d4c58c), the
 # match in blue (#64aae3). Each entry replaces its whole default, so hint repeats bold. fg is hex, not "black": iTerm's "Use
